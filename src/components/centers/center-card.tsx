@@ -61,7 +61,7 @@ export function CenterCard({ center, compact = false }: { center: EvacuationCent
           <dd className="text-lg font-bold">{center.capacity}</dd>
         </div>
         <div className="rounded-lg bg-muted p-2">
-          <dt className="text-xs text-muted-foreground">Occupancy (demo)</dt>
+          <dt className="text-xs text-muted-foreground">Occupancy</dt>
           <dd className="text-lg font-bold">{center.occupancy}</dd>
         </div>
         <div className={cn("rounded-lg p-2", spaces === 0 ? "bg-red-50" : spaces / Math.max(center.capacity, 1) <= 0.1 ? "bg-orange-50" : "bg-blue-50")}>

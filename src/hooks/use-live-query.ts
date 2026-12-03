@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { subscribeToChanges, type ChangeTopic } from "@/lib/data/change-bus";
 import { errorMessage } from "@/lib/domain/errors";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 
 export interface LiveQuery<T> {
   data: T | undefined;
@@ -13,7 +13,7 @@ export interface LiveQuery<T> {
 }
 
 /**
- * Loads data once the demo data is ready and re-loads it whenever a relevant
+ * Loads data once the session check is done and re-loads it whenever a relevant
  * change is announced (in this tab or another tab of the same browser).
  */
 export function useLiveQuery<T>(
@@ -21,7 +21,7 @@ export function useLiveQuery<T>(
   deps: React.DependencyList,
   topics: ChangeTopic[] = ["incidents", "advisories", "centers", "outbox", "reset"],
 ): LiveQuery<T> {
-  const { ready } = useDemo();
+  const { ready } = useApp();
   const [state, setState] = useState<{ data: T | undefined; error: string | null; loading: boolean }>({
     data: undefined,
     error: null,

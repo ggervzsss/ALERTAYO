@@ -1,9 +1,8 @@
 /**
- * Domain models for the ALERTAYO prototype.
+ * Domain models shared by the interface and the data layer.
  *
- * These types describe what the interface and the (mock) backend exchange.
- * They intentionally avoid any storage-specific details so that a future
- * PostgreSQL/Supabase implementation can map rows onto the same shapes.
+ * The Supabase API functions (supabase/migrations) return JSON in exactly
+ * these shapes, and the in-memory MockBackend used by the unit tests does too.
  *
  * All timestamps are ISO-8601 strings in UTC (e.g. "2026-12-03T06:00:00.000Z").
  * They are formatted for display in Asia/Manila time by `src/lib/time.ts`.
@@ -11,23 +10,22 @@
 
 export type IsoTimestamp = string;
 
-export type BarangayId = "demo-a" | "demo-b";
+/** Slug of one of the 27 barangays of San Pedro, Laguna (see constants.ts). */
+export type BarangayId = string;
 
 export type Role = "public" | "resident" | "barangay" | "city" | "responder";
 
-/** A predefined demo persona. NOT an authenticated user. */
+/** The signed-in user's profile (or the signed-out visitor, role "public"). */
 export interface Persona {
   id: string;
   role: Role;
-  /** Synthetic display name. */
   name: string;
-  /** Short label such as "Resident" or "Responder Team Alpha (demo)". */
+  /** Position or unit, e.g. "Resident" or "Rescue Team Alpha". */
   title: string;
-  /** Assigned demo barangay (residents and barangay personnel). */
+  /** Home barangay (residents) or covered barangay (barangay staff). */
   barangay: BarangayId | null;
-  description: string;
-  /** Placeholder only — never a real phone number. */
-  contactPlaceholder: string;
+  email?: string | null;
+  phone?: string | null;
 }
 
 export type IncidentCategory =
@@ -36,7 +34,7 @@ export type IncidentCategory =
   | "damaged_infrastructure"
   | "assistance_request";
 
-/** Where a report is in getting from the device to the (demo) system. */
+/** Where a report is in getting from the device to the server. */
 export type DeliveryState =
   | "draft"
   | "saved_on_device"
@@ -92,7 +90,7 @@ export interface ReportInput {
 
 export type IncidentPhoto =
   | { status: "none" }
-  | { status: "received"; name: string; type: string; size: number; dataUrl: string }
+  | { status: "received"; name: string; type: string; size: number; path: string }
   | { status: "pending_upload"; name: string };
 
 export interface Assignment {
@@ -108,7 +106,7 @@ export interface Assignment {
   endReason: "reassigned" | "resolved" | null;
 }
 
-/** An incident as stored in the demo system (after successful receipt). */
+/** An incident as stored on the server (after successful receipt). */
 export interface Incident {
   id: string;
   referenceNo: string;
@@ -121,6 +119,8 @@ export interface Incident {
   enteredById: string;
   enteredByName: string;
   assistedPersonAlias: string | null;
+  /** Staff and assigned teams only: the reporting resident's contact. */
+  reporter?: { name: string; phone: string | null } | null;
 
   category: IncidentCategory;
   description: string;
@@ -138,7 +138,7 @@ export interface Incident {
 
   /** When the person created the report on their device. */
   reportedAt: IsoTimestamp;
-  /** When the demo system received it. */
+  /** When the server received it. */
   receivedAt: IsoTimestamp;
   updatedAt: IsoTimestamp;
 }
@@ -188,8 +188,7 @@ export interface Advisory {
   supersededById: string | null;
   /** Required for updates: what changed compared to the replaced advisory. */
   changeSummary: string | null;
-  origin: "seeded_sample" | "demo_created";
-  createdById: string;
+  createdById: string | null;
   createdByName: string;
 }
 
@@ -218,7 +217,7 @@ export interface EvacuationCenter {
   needs: string[];
   notes: string;
   updatedAt: IsoTimestamp;
-  updatedById: string;
+  updatedById: string | null;
   updatedByName: string;
 }
 
@@ -227,7 +226,7 @@ export interface QueuedSubmission {
   clientId: string;
   /** Resident who owns the report (null for assistance-desk entries). */
   ownerId: string | null;
-  /** Persona that entered it; used to submit on their behalf later. */
+  /** Account that entered it; only that account can send it later. */
   submittedById: string;
   source: ReportSource;
   input: ReportInput;
@@ -270,10 +269,3 @@ export interface PublicIncident {
   updatedAt: IsoTimestamp;
 }
 
-export interface HazardArea {
-  id: string;
-  name: string;
-  kind: "flood_prone" | "landslide_prone";
-  polygon: GeoPoint[];
-  description: string;
-}

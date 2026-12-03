@@ -238,18 +238,18 @@ export function applyIncidentAction(
 export function describeEvent(e: IncidentEvent, audience: "resident" | "staff"): string {
   switch (e.type) {
     case "received":
-      return "Received in the demo system";
+      return "Report received";
     case "photo_received":
       return "Photo received";
     case "acknowledged":
-      return "Acknowledged by demo staff";
+      return "Acknowledged by operations";
     case "verification_changed":
       return `Verification: ${VERIFICATION_LABELS[(e.data.to as VerificationState) ?? "unverified"]}`;
     case "priority_changed":
       return `Priority: ${PRIORITY_LABELS[(e.data.to as Priority) ?? "unassessed"]}`;
     case "assigned":
       return audience === "resident"
-        ? "Assistance assigned — simulated response"
+        ? "Response team assigned"
         : `${e.data.reassigned === "true" ? "Reassigned" : "Assigned"} to ${e.data.responderName ?? "a responder"}`;
     case "progress":
       return "Response progress update";

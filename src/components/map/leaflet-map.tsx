@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Leaflet map. Loaded only in the browser (see demo-map.tsx).
+ * Leaflet map. Loaded only in the browser (see app-map.tsx).
  * Tiles come from the OpenStreetMap tile service and are used under its tile
  * usage policy: visible attribution, normal interactive use only, and no
  * bulk downloading or offline pre-caching of tiles.
@@ -9,18 +9,20 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, Polygon, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import Link from "next/link";
+import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { availableSpaces } from "@/lib/domain/centers";
 import { barangayName, CATEGORY_LABELS, CENTER_STATUS_LABELS, RESPONSE_LABELS } from "@/lib/domain/constants";
-import type { EvacuationCenter, GeoPoint, HazardArea, Incident, PinnedLocation, PublicIncident } from "@/lib/domain/types";
+import type { EvacuationCenter, GeoPoint, Incident, PinnedLocation, PublicIncident } from "@/lib/domain/types";
 import { MAP_CENTER, MAP_ZOOM } from "@/lib/fixtures/geography";
 import { formatManila } from "@/lib/time";
 
 export interface LeafletMapProps {
   centers?: EvacuationCenter[];
-  hazards?: HazardArea[];
   publicIncidents?: PublicIncident[];
   staffIncidents?: Incident[];
+  /** Link for an incident pin's popup. */
+  incidentHref?: (i: Incident) => string;
   pin?: PinnedLocation | null;
   onPick?: (p: GeoPoint) => void;
   center?: GeoPoint;
@@ -69,9 +71,9 @@ function FollowPin({ pin }: { pin: PinnedLocation | null | undefined }) {
 
 export default function LeafletMap({
   centers = [],
-  hazards = [],
   publicIncidents = [],
   staffIncidents = [],
+  incidentHref,
   pin,
   onPick,
   center = MAP_CENTER,
@@ -100,19 +102,6 @@ export default function LeafletMap({
           maxZoom={19}
           eventHandlers={tileHandlers}
         />
-        {hazards.map((h) => (
-          <Polygon
-            key={h.id}
-            positions={h.polygon.map((p) => [p.lat, p.lng])}
-            pathOptions={{ color: "#c2410c", weight: 2, dashArray: "6 4", fillColor: "#fb923c", fillOpacity: 0.25 }}
-          >
-            <Popup>
-              <strong>{h.name}</strong>
-              <br />
-              {h.description}
-            </Popup>
-          </Polygon>
-        ))}
         {publicIncidents.map((i) => (
           <Circle
             key={i.publicId}
@@ -157,6 +146,12 @@ export default function LeafletMap({
                 {RESPONSE_LABELS[i.response]} · {i.priority === "urgent" ? "Urgent" : "Not urgent"}
                 <br />
                 Updated {formatManila(i.updatedAt)}
+                {incidentHref ? (
+                  <>
+                    <br />
+                    <Link href={incidentHref(i)}>Open report</Link>
+                  </>
+                ) : null}
               </Popup>
             </CircleMarker>
           ))}
@@ -170,7 +165,7 @@ export default function LeafletMap({
               <br />
               Updated {formatManila(c.updatedAt)}
               <br />
-              <em>Fictional demo facility.</em>
+              {c.addressLabel}
             </Popup>
           </Marker>
         ))}

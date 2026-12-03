@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Backpack, CircleCheckBig, House, Info, Phone } from "lucide-react";
+import { HOTLINES } from "@/lib/domain/constants";
 import { PageHeader } from "@/components/common/page-header";
 import { Card } from "@/components/ui/card";
 
@@ -13,7 +14,7 @@ const SECTIONS = [
       "Know your nearest evacuation center and how to get there by more than one way.",
       "Agree on a family meeting place and how you will contact each other.",
       "Secure loose objects outside your home and clear nearby drainage if safe to do so.",
-      "Keep phones and power banks charged. Save official hotlines from your local government.",
+      "Keep phones and power banks charged. Save emergency hotlines on your phone.",
       "Check on elderly neighbors, persons with disabilities, and families with young children.",
     ],
   },
@@ -56,7 +57,7 @@ export default function Page() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Preparedness information"
-        description="General preparedness tips for the demo. Always follow guidance from official government sources."
+        description="What to do before, during and after a typhoon. Always follow instructions from your barangay and the authorities."
       />
       <div className="space-y-4">
         {SECTIONS.map((s) => (
@@ -78,10 +79,22 @@ export default function Page() {
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Phone className="size-5" aria-hidden /> Emergency contacts
           </h2>
-          <p className="mt-1 text-sm">
-            Placeholder: official local hotlines are not listed in this prototype because they must be confirmed with the
-            City of San Pedro before any real use. Use the numbers published by your local government.
-          </p>
+          <p className="mt-1 text-sm">For life-threatening emergencies, call right away:</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {HOTLINES.map((h) => (
+              <a
+                key={h.tel}
+                href={`tel:${h.tel}`}
+                className="flex min-h-14 items-center gap-3 rounded-lg border border-yellow-500 bg-white px-4 hover:bg-yellow-100"
+              >
+                <Phone className="size-5 text-red-700" aria-hidden />
+                <span>
+                  <span className="block text-lg font-bold">{h.number}</span>
+                  <span className="block text-xs">{h.label}</span>
+                </span>
+              </a>
+            ))}
+          </div>
         </Card>
       </div>
     </div>

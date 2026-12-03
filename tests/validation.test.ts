@@ -38,10 +38,10 @@ describe("report validation", () => {
   it("requires an alias for assistance-desk entries and scopes barangay personnel", () => {
     const desk = validateReportInput(validInput(), { mode: "desk", actor: persona("brgy-a") });
     expect(desk.assistedPersonAlias).toBeDefined();
-    const wrongBarangay = validateReportInput(validInput({ barangay: "demo-b", assistedPersonAlias: "J.D." }), {
+    const wrongBarangay = validateReportInput(validInput({ barangay: "poblacion", assistedPersonAlias: "J.D." }), {
       mode: "desk",
       actor: persona("brgy-a"),
     });
-    expect(wrongBarangay.barangay).toMatch(/own demo barangay/);
+    expect(wrongBarangay.barangay).toMatch(/own barangay/);
   });
 });

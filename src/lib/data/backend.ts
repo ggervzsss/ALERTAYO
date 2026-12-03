@@ -1,11 +1,9 @@
 /**
- * The contract between the interface and the data/back-end layer.
+ * The contract between the interface and the data layer.
  *
- * The prototype implements it with `MockBackend` (IndexedDB in this browser).
- * A production implementation could use Supabase: PostgreSQL tables for each
- * model, Supabase Auth instead of the persona `actor` argument, Storage for
- * photographs, Realtime channels instead of `subscribeToChanges`, and
- * row-level security that mirrors `src/lib/domain/permissions.ts`.
+ * `SupabaseBackend` implements it for the app (the server identifies the caller
+ * from their session, so `actor` is informational there). `MockBackend`
+ * implements it in IndexedDB for the unit tests, applying the same rules.
  */
 import type { CenterUpdateInput } from "../domain/centers";
 import type { IncidentFilters } from "../domain/incident-query";
@@ -59,7 +57,7 @@ export interface AdvisoryUpdateInput extends AdvisoryInput {
 }
 
 export interface AlertayoBackend {
-  // Public information (no sign-in required)
+  // Shared information (any signed-in account)
   listAdvisories(): Promise<Advisory[]>;
   getAdvisory(id: string): Promise<Advisory | null>;
   listCenters(): Promise<EvacuationCenter[]>;

@@ -6,18 +6,14 @@ import { CenterCard } from "@/components/centers/center-card";
 import { PageHeader, SectionTitle } from "@/components/common/page-header";
 import { ErrorState, LoadingState } from "@/components/common/states";
 import { LastUpdated } from "@/components/common/timestamp";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { barangayName, CATEGORY_LABELS, RESPONSE_LABELS } from "@/lib/domain/constants";
 import { isOperations } from "@/lib/domain/permissions";
-import { HAZARD_AREAS } from "@/lib/fixtures/geography";
-import { DemoMap } from "./demo-map";
-
-const HAZARD_DISCLAIMER =
-  "Illustrative shapes only — not a hazard assessment. Not validated for navigation or emergency decisions. This map shows no evacuation routes and does not indicate that any road is safe.";
+import { AppMap } from "./app-map";
 
 function LayerToggle({ id, label, checked, onChange, swatch }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void; swatch: React.ReactNode }) {
   return (
@@ -30,9 +26,9 @@ function LayerToggle({ id, label, checked, onChange, swatch }: { id: string; lab
 }
 
 export function MapScreen() {
-  const { backend, persona, hydrated } = useDemo();
+  const { backend, persona, hydrated } = useApp();
   const ops = hydrated && isOperations(persona);
-  const [layers, setLayers] = useState({ centers: true, hazards: true, incidents: true });
+  const [layers, setLayers] = useState({ centers: true, incidents: true });
   const [tilesFailed, setTilesFailed] = useState(false);
   const [tab, setTab] = useState("map");
 
@@ -52,16 +48,13 @@ export function MapScreen() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
-        title="Map and evacuation centers"
-        description="Fictional demo facilities and illustrative areas on an OpenStreetMap base layer. Not actual San Pedro conditions."
+        title="Map"
+        description={
+          ops
+            ? "Evacuation centers and the incidents you handle, with their reported locations."
+            : "Evacuation centers and verified incidents in San Pedro, Laguna."
+        }
       />
-      <Alert tone="warning" className="mb-3">
-        <TriangleExclamationPoint aria-hidden />
-        <AlertTitle>Demonstration map</AlertTitle>
-        <AlertDescription>
-          <p>{HAZARD_DISCLAIMER}</p>
-        </AlertDescription>
-      </Alert>
       {q.loading ? (
         <LoadingState label="Loading map data…" rows={2} />
       ) : q.error ? (
@@ -80,7 +73,6 @@ export function MapScreen() {
             <fieldset className="flex flex-wrap gap-2">
               <legend className="sr-only">Map layers</legend>
               <LayerToggle id="l-centers" label="Evacuation centers" checked={layers.centers} onChange={(v) => setLayers((l) => ({ ...l, centers: v }))} swatch={<span className="rounded bg-[#1747c5] px-1 text-[10px] font-bold text-white">EC</span>} />
-              <LayerToggle id="l-hazards" label="Illustrative hazard areas" checked={layers.hazards} onChange={(v) => setLayers((l) => ({ ...l, hazards: v }))} swatch={<span className="size-3 border-2 border-dashed border-orange-700 bg-orange-300" />} />
               <LayerToggle
                 id="l-incidents"
                 label={ops ? "Incidents you can access" : "Verified incidents (approximate areas)"}
@@ -98,19 +90,19 @@ export function MapScreen() {
                 </AlertDescription>
               </Alert>
             ) : null}
-            <DemoMap
+            <AppMap
               className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border"
-              label="Demonstration map of evacuation centers, illustrative hazard areas and incidents"
+              label="Map of evacuation centers and incidents in San Pedro, Laguna"
               centers={layers.centers ? q.data!.centers : []}
-              hazards={layers.hazards ? HAZARD_AREAS : []}
               publicIncidents={layers.incidents && !ops ? q.data!.publicIncidents : []}
               staffIncidents={layers.incidents && ops ? q.data!.staffIncidents : []}
+              incidentHref={ops ? (i) => (persona.role === "responder" ? `/responder/incidents/${i.id}` : `/admin/incidents/${i.id}`) : undefined}
               onTilesFailed={() => setTilesFailed(true)}
             />
             <p className="text-xs text-muted-foreground">
               {ops
-                ? `As ${persona.name}, you see exact pins only for incidents in your demo scope. Public views show approximate ~1 km areas of verified incidents only.`
-                : "Public view: only verified incidents, shown as approximate ~1 km areas. No names, descriptions, photos or exact locations."}{" "}
+                ? "Pins show reported locations for incidents you can access."
+                : "Verified incidents are shown as approximate areas only, without personal details."}{" "}
               Map data © OpenStreetMap contributors. Tiles load from the internet and are not saved for offline use.
             </p>
           </TabsContent>
@@ -124,20 +116,7 @@ export function MapScreen() {
               </div>
             </section>
             <section>
-              <SectionTitle>Illustrative hazard areas</SectionTitle>
-              <ul className="space-y-2">
-                {HAZARD_AREAS.map((h) => (
-                  <li key={h.id}>
-                    <Card className="p-3 text-sm">
-                      <p className="font-semibold">{h.name}</p>
-                      <p className="text-muted-foreground">{h.description}</p>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section>
-              <SectionTitle>{ops ? "Incidents you can access" : "Verified incidents (generalized)"}</SectionTitle>
+              <SectionTitle>{ops ? "Incidents you can access" : "Verified incidents"}</SectionTitle>
               <ul className="space-y-2">
                 {ops
                   ? q.data!.staffIncidents.map((i) => (

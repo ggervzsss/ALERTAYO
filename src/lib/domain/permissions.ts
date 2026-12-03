@@ -1,13 +1,10 @@
 /**
- * Simulated, role-based permission rules.
+ * Role-based permission rules used by the interface to decide what to show.
  *
- * These pure functions are applied consistently by the interface AND by the
- * mock backend. They are NOT a security boundary: in this prototype the
- * "actor" is whichever demo persona is selected in the browser. A real
- * deployment must enforce equivalent rules on the server (for example with
- * PostgreSQL row-level security) using authenticated identities.
+ * The server enforces the same rules in its API functions
+ * (supabase/migrations/*_api.sql); these copies only shape the UI.
  */
-import type { Incident, Persona } from "./types";
+import type { EvacuationCenter, Incident, Persona } from "./types";
 
 export function isStaff(actor: Persona): boolean {
   return actor.role === "barangay" || actor.role === "city";
@@ -65,5 +62,10 @@ export function canManageAdvisories(actor: Persona): boolean {
 }
 
 export function canManageCenters(actor: Persona): boolean {
-  return actor.role === "city";
+  return actor.role === "city" || actor.role === "barangay";
+}
+
+/** City operations manage every center; barangay staff manage their own. */
+export function canManageCenter(actor: Persona, center: Pick<EvacuationCenter, "barangay">): boolean {
+  return actor.role === "city" || (actor.role === "barangay" && actor.barangay === center.barangay);
 }

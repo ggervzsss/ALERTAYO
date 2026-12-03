@@ -7,7 +7,7 @@ import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { DeliveryBadge, ResponseBadge, VerificationBadge } from "@/components/common/status-badges";
 import { LastUpdated } from "@/components/common/timestamp";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useLiveQuery } from "@/hooks/use-live-query";
@@ -16,7 +16,7 @@ import { residentMessageForResponse } from "@/lib/domain/resident-wording";
 import { PendingReportsPanel } from "./pending-reports";
 
 function SentReports() {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const q = useLiveQuery(() => backend.listIncidents(persona, { sort: "updated_desc" }), [backend, persona], ["incidents"]);
   if (q.loading) return <LoadingState label="Loading your reports…" />;
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
@@ -72,7 +72,7 @@ export function MyReportsScreen() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="My reports"
-        description="Only reports created by your demo resident persona are shown."
+        description="Reports you sent from your account, with their latest status."
         actions={
           <Button asChild>
             <Link href="/report">
@@ -81,7 +81,7 @@ export function MyReportsScreen() {
           </Button>
         }
       />
-      <RoleGate roles={["resident"]} stayOnPage title="Choose a resident demo role" reason="Report history is personal. Choose a resident demo persona to see their reports.">
+      <RoleGate roles={["resident"]}>
         <div className="space-y-6">
           <PendingReportsPanel hrefFor={(id) => `/my-reports/${id}`} />
           <section>

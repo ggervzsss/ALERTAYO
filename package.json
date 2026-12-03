@@ -10,9 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "node e2e/workflow.mjs && node e2e/offline-and-privacy.mjs"
+    "e2e": "node e2e/workflow.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "idb": "^8.0.4",

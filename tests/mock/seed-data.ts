@@ -14,8 +14,8 @@ import type {
   Priority,
   ResponseState,
   VerificationState,
-} from "../domain/types";
-import { formatReferenceNo } from "../ids";
+} from "@/lib/domain/types";
+import { formatReferenceNo } from "@/lib/ids";
 import { getPersona } from "./personas";
 
 export const SEED_VERSION = 1;
@@ -53,7 +53,6 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
       supersedesId: null,
       supersededById: "adv-seed-2",
       changeSummary: null,
-      origin: "seeded_sample",
       createdById: city.id,
       createdByName: city.name,
     },
@@ -76,7 +75,6 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
       supersedesId: "adv-seed-1",
       supersededById: null,
       changeSummary: "Raised from caution to warning; added information on simulated flooding and open demo centers.",
-      origin: "seeded_sample",
       createdById: city.id,
       createdByName: city.name,
     },
@@ -99,7 +97,6 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
       supersedesId: null,
       supersededById: null,
       changeSummary: null,
-      origin: "seeded_sample",
       createdById: city.id,
       createdByName: city.name,
     },
@@ -109,7 +106,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       id: "ctr-1",
       name: "Demo Covered Court A (fictional)",
-      barangay: "demo-a",
+      barangay: "landayan",
       addressLabel: "Demo location — fictional site in Demo Barangay A",
       location: { lat: 14.3632, lng: 121.0388 },
       capacity: 200,
@@ -129,7 +126,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       id: "ctr-2",
       name: "Demo Elementary School B (fictional)",
-      barangay: "demo-b",
+      barangay: "poblacion",
       addressLabel: "Demo location — fictional site in Demo Barangay B",
       location: { lat: 14.3478, lng: 121.0508 },
       capacity: 350,
@@ -150,7 +147,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       id: "ctr-3",
       name: "Demo Multi-purpose Hall A2 (fictional)",
-      barangay: "demo-a",
+      barangay: "landayan",
       addressLabel: "Demo location — fictional site in Demo Barangay A",
       location: { lat: 14.3572, lng: 121.0352 },
       capacity: 120,
@@ -192,7 +189,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ana",
       category: "flooding",
-      barangay: "demo-a",
+      barangay: "landayan",
       description: "Water is rising quickly on our street. An elderly neighbor cannot leave the house alone.",
       location: "Near the demo chapel, Sample Street",
       pin: { lat: 14.3601, lng: 121.0462 },
@@ -206,7 +203,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ana",
       category: "blocked_road",
-      barangay: "demo-a",
+      barangay: "landayan",
       description: "A fallen tree is blocking one lane of the road near the demo market.",
       location: "Demo market entrance",
       pin: null,
@@ -219,7 +216,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ben",
       category: "damaged_infrastructure",
-      barangay: "demo-b",
+      barangay: "poblacion",
       description: "Drainage cover is broken and open beside the footpath. Dangerous at night.",
       location: "Beside the demo basketball court",
       pin: { lat: 14.3512, lng: 121.0531 },
@@ -232,7 +229,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ben",
       category: "assistance_request",
-      barangay: "demo-b",
+      barangay: "poblacion",
       description: "Family of five needs transport to the evacuation center. Water is knee-deep.",
       location: "End of Sample Lane",
       pin: { lat: 14.3489, lng: 121.0577 },
@@ -247,7 +244,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-carla",
       category: "flooding",
-      barangay: "demo-a",
+      barangay: "landayan",
       description: "Flooding inside several houses along the creek side.",
       location: "Creek-side row, Sample Purok 2",
       pin: { lat: 14.3592, lng: 121.0481 },
@@ -263,7 +260,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ben",
       category: "blocked_road",
-      barangay: "demo-b",
+      barangay: "poblacion",
       description: "Road reported blocked by debris near the demo school.",
       location: "Demo school gate",
       pin: null,
@@ -276,7 +273,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ben",
       category: "flooding",
-      barangay: "demo-b",
+      barangay: "poblacion",
       description: "Street flooding near the demo plaza made the road impassable to small vehicles.",
       location: "Demo plaza, east side",
       pin: { lat: 14.3521, lng: 121.0566 },
@@ -294,7 +291,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
       owner: null,
       desk: { by: "brgy-a", alias: "Mr. T (walk-in)" },
       category: "assistance_request",
-      barangay: "demo-a",
+      barangay: "landayan",
       description: "Walk-in at the barangay desk asking for food packs for a household of three.",
       location: "Sample Purok 4",
       pin: null,
@@ -308,7 +305,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-carla",
       category: "damaged_infrastructure",
-      barangay: "demo-a",
+      barangay: "landayan",
       description: "Electric post leaning after strong winds; wires hanging low.",
       location: "Corner of Sample Street and Example Road",
       pin: { lat: 14.3618, lng: 121.0418 },
@@ -323,7 +320,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     {
       owner: "res-ben",
       category: "flooding",
-      barangay: "demo-b",
+      barangay: "poblacion",
       description: "Water starting to enter the ground floor of houses along Sample Lane.",
       location: "Sample Lane, middle section",
       pin: null,
@@ -335,7 +332,7 @@ export function buildSeed(nowMs: number = Date.now()): SeedBundle {
     },
   ];
 
-  const staffFor = (b: BarangayId) => getPersona(b === "demo-a" ? "brgy-a" : "brgy-b")!;
+  const staffFor = (b: BarangayId) => getPersona(b === "landayan" ? "brgy-a" : "brgy-b")!;
   const incidents: Incident[] = [];
   const events: IncidentEvent[] = [];
   let evN = 0;

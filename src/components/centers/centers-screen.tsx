@@ -5,18 +5,18 @@ import { Map as MapIcon, Tent } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { Button } from "@/components/ui/button";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { CenterCard } from "./center-card";
 
 export function CentersScreen() {
-  const { backend } = useDemo();
+  const { backend } = useApp();
   const q = useLiveQuery(() => backend.listCenters(), [backend], ["centers"]);
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Evacuation centers"
-        description="Fictional demo facilities with simulated occupancy and supplies. Available spaces = capacity − occupancy."
+        description="Status, available spaces and supplies at evacuation centers in San Pedro. Updated by barangay and city operations."
         actions={
           <Button asChild variant="outline">
             <Link href="/map">
@@ -30,7 +30,7 @@ export function CentersScreen() {
       ) : q.error ? (
         <ErrorState message={q.error} onRetry={q.reload} />
       ) : !q.data?.length ? (
-        <EmptyState icon={Tent} title="No demo centers" />
+        <EmptyState icon={Tent} title="No evacuation centers listed yet" />
       ) : (
         <div className="space-y-3">
           {q.data.map((c) => (

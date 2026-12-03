@@ -1,23 +1,23 @@
 /**
- * DeviceStore — real, on-device persistence (IndexedDB "alertayo-device").
+ * DeviceStore — on-device persistence (IndexedDB "alertayo-device").
  *
  * Every report is first saved to the outbox, then delivered with the same
- * `deliver()` function whether the demo connection is online now or comes
- * back later. Entries leave the outbox only after the mock backend confirms
- * receipt. Because the backend is idempotent by client ID, retries never
- * create duplicate incidents or duplicate receipt events.
+ * `deliver()` function whether the connection is available now or comes back
+ * later. Entries leave the outbox only after the server confirms receipt.
+ * Because submission is idempotent by client ID, retries never create
+ * duplicate reports or duplicate receipt events.
  */
 import type { IDBPDatabase } from "idb";
 import { errorMessage } from "../domain/errors";
 import type {
   Incident,
+  Persona,
   PendingPhotoUpload,
   QueuedSubmission,
   ReportDraft,
   ReportInput,
   ReportSource,
 } from "../domain/types";
-import { getPersona } from "../fixtures/personas";
 import { newClientSubmissionId } from "../ids";
 import { nowIso } from "../time";
 import type { AlertayoBackend } from "./backend";
@@ -42,6 +42,11 @@ export interface DeviceStoreOptions {
   dbName?: string;
   network?: NetworkConditionsProvider;
   now?: () => string;
+  /**
+   * Returns the account that may send entries saved by `submittedById`, or
+   * null when that account is not the one signed in on this device.
+   */
+  resolveActor: (submittedById: string) => Persona | null;
 }
 
 export class DeviceStore {
@@ -52,7 +57,7 @@ export class DeviceStore {
 
   constructor(
     private readonly backend: AlertayoBackend,
-    private readonly opts: DeviceStoreOptions = {},
+    private readonly opts: DeviceStoreOptions,
   ) {
     this.network = opts.network ?? ALWAYS_ONLINE;
     this.now = opts.now ?? nowIso;
@@ -144,7 +149,7 @@ export class DeviceStore {
   }
 
   /**
-   * Attempts to deliver one queued report through the mock backend.
+   * Attempts to deliver one queued report to the server.
    * The entry is removed only after the backend confirms receipt.
    */
   async deliver(clientId: string): Promise<DeliveryOutcome> {
@@ -153,8 +158,8 @@ export class DeviceStore {
     if (!entry) return { status: "skipped", reason: "Not in the outbox." };
     if (!this.network().online) return { status: "waiting_for_connection" };
 
-    const actor = getPersona(entry.submittedById);
-    if (!actor) return { status: "failed", error: "The persona that created this report no longer exists." };
+    const actor = this.opts.resolveActor(entry.submittedById);
+    if (!actor) return { status: "skipped", reason: "Saved by another account on this device." };
 
     this.inFlight.add(clientId);
     try {
@@ -199,7 +204,7 @@ export class DeviceStore {
     }
   }
 
-  /** Sends every report waiting on this device (optionally for one persona). */
+  /** Sends every report waiting on this device (optionally for one account). */
   async flush(filter?: { submittedById?: string }): Promise<FlushSummary> {
     const pending = await this.listOutbox(filter);
     const summary: FlushSummary = { attempted: 0, received: 0, failed: 0, waiting: 0 };
@@ -228,9 +233,9 @@ export class DeviceStore {
     const db = await this.db();
     const pending = await db.get("pendingPhotos", clientId);
     if (!pending) return { ok: true };
-    if (!this.network().online) return { ok: false, error: "No demo connection. The photo stays saved on this device." };
-    const actor = getPersona(pending.submittedById);
-    if (!actor) return { ok: false, error: "Unknown persona." };
+    if (!this.network().online) return { ok: false, error: "You're offline. The photo stays saved on this device." };
+    const actor = this.opts.resolveActor(pending.submittedById);
+    if (!actor) return { ok: false, error: "Sign in with the account that took this photo to send it." };
     try {
       await this.backend.uploadPhoto(actor, clientId, pending.photo);
       await db.delete("pendingPhotos", clientId);

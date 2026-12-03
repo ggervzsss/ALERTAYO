@@ -5,7 +5,7 @@ import { FilePen, Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { ErrorState, LoadingState } from "@/components/common/states";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { canManageAdvisories } from "@/lib/domain/permissions";
@@ -14,7 +14,7 @@ import { AdvisoryCard } from "./advisory-card";
 import { AdvisoryFormDialog } from "./advisory-form";
 
 function Manage() {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const q = useLiveQuery(() => backend.listAdvisories(), [backend], ["advisories"]);
   const [dialog, setDialog] = useState<{ key: number; original?: Advisory } | null>(null);
   const canManage = canManageAdvisories(persona);
@@ -23,11 +23,11 @@ function Manage() {
     <div className="space-y-4">
       {canManage ? (
         <Button onClick={() => setDialog({ key: Date.now() })}>
-          <Plus aria-hidden /> New demo advisory
+          <Plus aria-hidden /> New advisory
         </Button>
       ) : (
         <p className="rounded-lg border bg-card p-3 text-sm">
-          Read-only: only city personnel can publish or update demo advisories in this prototype.
+          Advisories are published by City Operations. Barangay accounts can view them here.
         </p>
       )}
       {q.loading ? (
@@ -61,9 +61,9 @@ export function OpsAdvisoriesScreen() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Manage advisories"
-        description="Publish sample advisories for the demo. Corrections are issued as clearly identified updates; original wording is preserved."
+        description="Publish advisories to residents. Corrections are issued as clearly identified updates; the original wording is preserved."
       />
-      <RoleGate roles={["barangay", "city"]} title="For operations personnel">
+      <RoleGate roles={["barangay", "city"]}>
         <Manage />
       </RoleGate>
     </div>

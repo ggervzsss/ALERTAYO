@@ -6,7 +6,6 @@ import { AdvisoryLevelBadge } from "@/components/common/status-badges";
 import { LastUpdated } from "@/components/common/timestamp";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { advisoryNotice } from "@/lib/domain/advisories";
 import type { Advisory } from "@/lib/domain/types";
 import { formatManila } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -18,14 +17,6 @@ const LEVEL_BORDER: Record<Advisory["level"], string> = {
   urgent: "border-l-red-700",
 };
 
-export function SampleNotice({ advisory, className }: { advisory: Pick<Advisory, "origin">; className?: string }) {
-  return (
-    <p className={cn("inline-flex items-center gap-1.5 rounded bg-yellow-100 px-2 py-0.5 text-xs font-bold text-yellow-950", className)}>
-      <ShieldCheck className="size-3.5" aria-hidden /> {advisoryNotice(advisory)}
-    </p>
-  );
-}
-
 export function StatusTag({ advisory }: { advisory: Advisory }) {
   if (advisory.status === "superseded") {
     return (
@@ -36,7 +27,7 @@ export function StatusTag({ advisory }: { advisory: Advisory }) {
   }
   return (
     <Badge tone="blue">
-      <ShieldCheck aria-hidden /> Current demo advisory
+      <ShieldCheck aria-hidden /> Current
     </Badge>
   );
 }
@@ -70,7 +61,6 @@ export function AdvisoryCard({
           advisory.title
         )}
       </H>
-      <SampleNotice advisory={advisory} className="mt-1.5" />
       {!compact ? <p className="mt-2 text-sm leading-relaxed">{advisory.message}</p> : null}
       <p className="mt-2 flex items-start gap-1.5 text-sm text-muted-foreground">
         <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />

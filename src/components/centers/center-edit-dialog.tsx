@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus, Trash } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import type { CenterStatus, EvacuationCenter, ResourceItem, ResourceLevel } from
 import { newId } from "@/lib/ids";
 
 export function CenterEditDialog({ center, onClose }: { center: EvacuationCenter; onClose: () => void }) {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const [capacity, setCapacity] = useState(String(center.capacity));
   const [occupancy, setOccupancy] = useState(String(center.occupancy));
   const [status, setStatus] = useState<CenterStatus>(center.status);
@@ -63,7 +63,7 @@ export function CenterEditDialog({ center, onClose }: { center: EvacuationCenter
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>Update {center.name}</DialogTitle>
-          <DialogDescription>Simulated figures for the demo. Available spaces are calculated automatically.</DialogDescription>
+          <DialogDescription>Changes are shown to residents right away. Available spaces are calculated automatically.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">

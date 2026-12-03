@@ -63,10 +63,10 @@ describe("mock backend", () => {
 
     const brgyA = await backend.listIncidents(persona("brgy-a"));
     expect(brgyA.length).toBeGreaterThan(0);
-    expect(brgyA.every((i) => i.barangay === "demo-a")).toBe(true);
+    expect(brgyA.every((i) => i.barangay === "landayan")).toBe(true);
 
     const brgyB = await backend.listIncidents(persona("brgy-b"));
-    expect(brgyB.every((i) => i.barangay === "demo-b")).toBe(true);
+    expect(brgyB.every((i) => i.barangay === "poblacion")).toBe(true);
 
     const alpha = await backend.listIncidents(persona("resp-alpha"));
     expect(alpha.length).toBeGreaterThan(0);

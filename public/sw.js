@@ -1,21 +1,32 @@
 /*
- * ALERTAYO prototype service worker.
+ * ALERTAYO service worker.
  *
- * Strategy (deliberately limited):
- *  - Hashed build assets (/_next/static/…) — cache first (they never change).
- *  - Navigations to a short allowlist of public/resident screens — network
- *    first, falling back to the copy from the last visit. These HTML shells
- *    contain no personal data: reports live in IndexedDB, not in pages.
- *  - Everything else, including staff screens, map tiles and other origins,
- *    is not cached. Map tiles are never stored for offline use.
- *
- * There is no promise of first-visit offline access or background delivery.
+ *  - Hashed build assets (/_next/static/…) and icons — cache first (they never change).
+ *  - Navigations to the app's main screens — network first, falling back to the
+ *    copy from the last visit. These pages are app shells: they hold no personal
+ *    data (that is loaded after sign-in, and unsent reports live in IndexedDB).
+ *  - Everything else — API calls to the ALERTAYO server, photos, map tiles and
+ *    other origins — is never cached by this worker.
  */
-const VERSION = "alertayo-v1";
+const VERSION = "alertayo-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
-const CACHEABLE_PAGES = ["/", "/report", "/my-reports", "/advisories", "/centers", "/prepare", "/map", "/demo"];
+const CACHEABLE_PAGES = [
+  "/",
+  "/login",
+  "/signup",
+  "/report",
+  "/my-reports",
+  "/advisories",
+  "/centers",
+  "/prepare",
+  "/map",
+  "/account",
+  "/privacy",
+  "/responder",
+  "/admin",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -53,6 +64,39 @@ async function pageNetworkFirst(request, path) {
     return cached ?? (await caches.match(OFFLINE_URL)) ?? Response.error();
   }
 }
+
+// Store a page and the build assets it references, so it can open offline later.
+async function warm(path) {
+  try {
+    const response = await fetch(path, { credentials: "same-origin" });
+    if (!response.ok || response.type !== "basic") return;
+    const html = await response.clone().text();
+    await (await caches.open(PAGE_CACHE)).put(path, response);
+    const assets = new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || []);
+    const cache = await caches.open(STATIC_CACHE);
+    await Promise.all(
+      [...assets].map(async (url) => {
+        if (await cache.match(url)) return;
+        try {
+          const r = await fetch(url);
+          if (r.ok) await cache.put(url, r);
+        } catch {
+          // Skip assets that fail; they are fetched again next time.
+        }
+      }),
+    );
+  } catch {
+    // Offline or blocked: nothing to warm now.
+  }
+}
+
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "warm" && Array.isArray(data.paths)) {
+    const paths = data.paths.filter((p) => CACHEABLE_PAGES.includes(p));
+    event.waitUntil(Promise.all(paths.map(warm)));
+  }
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

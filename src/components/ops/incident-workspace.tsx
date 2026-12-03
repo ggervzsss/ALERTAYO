@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { CircleCheckBig, Eye, Lock, MessageSquare, Siren, Truck, UserCheck } from "lucide-react";
+import { CircleCheckBig, Eye, Lock, MessageSquare, Phone, Siren, Truck, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
@@ -10,8 +10,8 @@ import { PriorityBadge, ResponseBadge, SourceBadge, VerificationBadge } from "@/
 import { LastUpdated, TimeText } from "@/components/common/timestamp";
 import { ReportDetails } from "@/components/incidents/report-details";
 import { Timeline } from "@/components/incidents/timeline";
-import { DemoMap } from "@/components/map/demo-map";
-import { useDemo } from "@/components/providers/demo-provider";
+import { AppMap } from "@/components/map/app-map";
+import { useApp } from "@/components/providers/app-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,10 +25,9 @@ import { errorMessage, NotFoundError } from "@/lib/domain/errors";
 import { activeAssignment } from "@/lib/domain/permissions";
 import type { Incident, Priority, VerificationState } from "@/lib/domain/types";
 import { availableActions, NOTE_MIN, RESOLUTION_NOTE_MIN, type IncidentAction } from "@/lib/domain/workflow";
-import { getPersona, responders } from "@/lib/fixtures/personas";
 
 function useRunAction(incidentId: string) {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   async function run(action: IncidentAction, success: string): Promise<boolean> {
     setBusy(action.type);
@@ -58,7 +57,8 @@ function ActionCard({ title, icon: Icon, children }: { title: string; icon: Reac
 }
 
 function StaffActions({ incident }: { incident: Incident }) {
-  const { persona } = useDemo();
+  const { persona, backend } = useApp();
+  const teams = useLiveQuery(() => backend.listResponders(), [backend], ["incidents"]);
   const { run, busy } = useRunAction(incident.id);
   const allowed = availableActions(persona, incident);
   const current = activeAssignment(incident);
@@ -177,17 +177,17 @@ function StaffActions({ incident }: { incident: Incident }) {
       ) : null}
 
       {allowed.has("assign") || allowed.has("acknowledge") ? (
-        <ActionCard title={current ? "Reassign responder" : "Assign a responder"} icon={UserCheck}>
+        <ActionCard title={current ? "Reassign response team" : "Assign a response team"} icon={UserCheck}>
           {current ? (
             <p className="mb-2 text-sm">
               Currently assigned: <strong>{current.responderName}</strong> since <TimeText iso={current.assignedAt} />
             </p>
           ) : null}
           {!allowed.has("assign") ? (
-            <p className="text-sm text-muted-foreground">Acknowledge the report first, then assign a responder.</p>
+            <p className="text-sm text-muted-foreground">Acknowledge the report first, then assign a response team.</p>
           ) : (
             <>
-              <Field label="Responder" required error={assignError}>
+              <Field label="Response team" required error={assignError}>
                 {(p) => (
                   <NativeSelect
                     {...p}
@@ -197,29 +197,33 @@ function StaffActions({ incident }: { incident: Incident }) {
                       setAssignError(undefined);
                     }}
                   >
-                    <option value="">Select a responder…</option>
-                    {responders().map((r) => (
+                    <option value="">{teams.loading ? "Loading response teams…" : "Select a response team…"}</option>
+                    {(teams.data ?? []).map((r) => (
                       <option key={r.id} value={r.id} disabled={r.id === current?.responderId}>
                         {r.name}
-                        {r.id === current?.responderId ? " (current)" : ""}
+                        {r.id === current?.responderId
+                          ? " (current)"
+                          : r.activeAssignments > 0
+                            ? ` · ${r.activeAssignments} active`
+                            : " · available"}
                       </option>
                     ))}
                   </NativeSelect>
                 )}
               </Field>
-              <Field label="Instructions for the responder (internal)" optional className="mt-2">
+              <Field label="Instructions for the team (internal)" optional className="mt-2">
                 {(p) => <Textarea {...p} rows={2} value={instructions} onChange={(e) => setInstructions(e.target.value)} />}
               </Field>
               <p className="mt-2 text-xs text-muted-foreground">
-                The resident will see “Assistance assigned — simulated response.” No real dispatch happens.
+                The team is notified in the ALERTAYO app. The resident sees that a response team was assigned.
               </p>
               <Button
                 className="mt-3"
                 disabled={busy !== null}
                 onClick={async () => {
-                  const r = getPersona(responderId);
+                  const r = teams.data?.find((t) => t.id === responderId);
                   if (!r) {
-                    setAssignError("Select a responder to assign.");
+                    setAssignError("Select a response team to assign.");
                     return;
                   }
                   if (await run({ type: "assign", responder: r, instructions }, `Assigned to ${r.name}.`)) {
@@ -228,7 +232,7 @@ function StaffActions({ incident }: { incident: Incident }) {
                   }
                 }}
               >
-                <UserCheck aria-hidden /> {busy === "assign" ? "Assigning…" : current ? "Reassign" : "Assign responder"}
+                <UserCheck aria-hidden /> {busy === "assign" ? "Assigning…" : current ? "Reassign" : "Assign team"}
               </Button>
             </>
           )}
@@ -275,7 +279,7 @@ function StaffActions({ incident }: { incident: Incident }) {
 }
 
 function ResponderActions({ incident }: { incident: Incident }) {
-  const { persona } = useDemo();
+  const { persona } = useApp();
   const router = useRouter();
   const { run, busy } = useRunAction(incident.id);
   const allowed = availableActions(persona, incident);
@@ -300,7 +304,7 @@ function ResponderActions({ incident }: { incident: Incident }) {
       ) : null}
       {allowed.has("record_progress") ? (
         <ActionCard title="Record progress" icon={Truck}>
-          <Field label="Progress note" required error={progressError} hint="For example: “On site, moving family to the demo center.”">
+          <Field label="Progress note" required error={progressError} hint="For example: “On site, moving two families to Landayan Covered Court.”">
             {(p) => (
               <Textarea
                 {...p}
@@ -376,7 +380,7 @@ function ResponderActions({ incident }: { incident: Incident }) {
 }
 
 function NoteForm({ incident }: { incident: Incident }) {
-  const { persona } = useDemo();
+  const { persona } = useApp();
   const { run, busy } = useRunAction(incident.id);
   const [note, setNote] = useState("");
   const [visibility, setVisibility] = useState<"internal" | "resident">("internal");
@@ -439,7 +443,7 @@ function NoteForm({ incident }: { incident: Incident }) {
 
 export function IncidentWorkspace({ perspective }: { perspective: "staff" | "responder" }) {
   const { id } = useParams<{ id: string }>();
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const q = useLiveQuery(
     async () => {
       try {
@@ -462,13 +466,13 @@ export function IncidentWorkspace({ perspective }: { perspective: "staff" | "res
         description={
           perspective === "responder"
             ? "It is not assigned to your team (it may have been reassigned or resolved)."
-            : "It is outside your demo jurisdiction, or the demo data was reset."
+            : "It is outside your area of responsibility, or the link is incorrect."
         }
       />
     );
   }
   const { incident: i, events } = q.data;
-  const reporter = i.ownerId ? getPersona(i.ownerId) : null;
+  const reporter = i.reporter ?? null;
   const assignment = activeAssignment(i);
 
   return (
@@ -503,20 +507,29 @@ export function IncidentWorkspace({ perspective }: { perspective: "staff" | "res
                   Entered at the assistance desk by <strong>{i.enteredByName}</strong> for: {i.assistedPersonAlias}
                 </p>
               ) : (
-                <p>
-                  Reported by <strong>{reporter?.name ?? "Demo resident"}</strong> · Contact: {reporter?.contactPlaceholder ?? "—"}
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>
+                    Reported by <strong>{reporter?.name ?? "Resident"}</strong>
+                  </span>
+                  {reporter?.phone ? (
+                    <a href={`tel:${reporter.phone.replace(/[^0-9+]/g, "")}`} className="inline-flex items-center gap-1 font-semibold text-primary underline">
+                      <Phone className="size-3.5" aria-hidden /> {reporter.phone}
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground">· No mobile number on file</span>
+                  )}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                Created on device <TimeText iso={i.reportedAt} /> · Received <TimeText iso={i.receivedAt} />
+                Created <TimeText iso={i.reportedAt} /> · Received <TimeText iso={i.receivedAt} />
               </p>
             </div>
           </Card>
           {i.pin ? (
             <Card className="p-4">
               <h3 className="font-bold">Reported location</h3>
-              <p className="mb-2 text-xs text-muted-foreground">Demo pin on a real base map — sample data, not an actual incident location.</p>
-              <DemoMap className="h-56 w-full" label={`Map of the location for ${i.referenceNo}`} pin={i.pin} center={i.pin} zoom={16} />
+              <p className="mb-2 text-xs text-muted-foreground">{i.pin.source === "device" ? "From the reporter's phone location" : "Placed on the map by the reporter"}{i.pin.accuracyM ? ` · ±${Math.round(i.pin.accuracyM)} m` : ""}</p>
+              <AppMap className="h-56 w-full" label={`Map of the location for ${i.referenceNo}`} pin={i.pin} center={i.pin} zoom={16} />
             </Card>
           ) : null}
           <Card className="p-4">

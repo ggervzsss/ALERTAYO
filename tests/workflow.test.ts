@@ -20,7 +20,7 @@ function incident(overrides: Partial<Incident> = {}): Incident {
     assistedPersonAlias: null,
     category: "flooding",
     description: "Water rising",
-    barangay: "demo-a",
+    barangay: "landayan",
     locationText: "Sample Street",
     pin: null,
     needsAssistance: true,

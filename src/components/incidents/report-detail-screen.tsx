@@ -8,7 +8,7 @@ import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { DeliveryBadge, ResponseBadge, VerificationBadge } from "@/components/common/status-badges";
 import { LastUpdated, TimeText } from "@/components/common/timestamp";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { useLiveQuery } from "@/hooks/use-live-query";
@@ -21,7 +21,7 @@ import { Timeline } from "./timeline";
 
 function Detail() {
   const { id } = useParams<{ id: string }>();
-  const { backend, device, persona } = useDemo();
+  const { backend, device, persona } = useApp();
   const q = useLiveQuery(
     async () => {
       // 1. A report still waiting on this device?
@@ -54,7 +54,7 @@ function Detail() {
     return (
       <EmptyState
         title="Report not found"
-        description="It may belong to another demo persona, or the demo data was reset."
+        description="It may have been sent from another account, or the link is incorrect."
         action={
           <Link href="/my-reports" className="font-semibold text-primary underline">
             Back to my reports
@@ -72,12 +72,12 @@ function Detail() {
           <HardDrive aria-hidden />
           <AlertTitle>{residentMessage(e)}</AlertTitle>
           <AlertDescription>
-            <p>This report exists only in this browser. Staff cannot see it until the demo system receives it.</p>
+            <p>This report is saved on this phone and hasn’t reached operations yet. It is sent automatically when you’re online.</p>
           </AlertDescription>
         </Alert>
         <QueuedCard entry={e} />
         <Card className="p-4">
-          <h2 className="mb-3 font-bold">Your report (saved on this device)</h2>
+          <h2 className="mb-3 font-bold">Your report (saved on this phone)</h2>
           <ReportDetails input={e.input} photo={e.input.photo ? { status: "local", dataUrl: e.input.photo.dataUrl, name: e.input.photo.name } : undefined} />
           <p className="mt-3 text-xs text-muted-foreground">
             Created <TimeText iso={e.createdAt} />
@@ -112,13 +112,12 @@ function Detail() {
       <Card className="p-4">
         <h2 className="mb-3 font-bold">Progress timeline</h2>
         <Timeline events={events} audience="resident" />
-        <p className="mt-3 text-xs text-muted-foreground">All response actions are simulated for the prototype.</p>
       </Card>
       <Card className="p-4">
         <h2 className="mb-3 font-bold">Your original report</h2>
         <ReportDetails input={i} photo={i.photo} />
         <p className="mt-3 text-xs text-muted-foreground">
-          Created on your device <TimeText iso={i.reportedAt} /> · Received <TimeText iso={i.receivedAt} />
+          Created <TimeText iso={i.reportedAt} /> · Received <TimeText iso={i.receivedAt} />
         </p>
       </Card>
     </div>
@@ -129,7 +128,7 @@ export function ReportDetailScreen() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Report details" backHref="/my-reports" backLabel="My reports" />
-      <RoleGate roles={["resident"]} stayOnPage title="Choose a resident demo role">
+      <RoleGate roles={["resident"]}>
         <Detail />
       </RoleGate>
     </div>

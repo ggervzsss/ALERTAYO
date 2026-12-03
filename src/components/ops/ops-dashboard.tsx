@@ -6,7 +6,7 @@ import { CircleCheckBig, CircleDot, CircleQuestionMark, Headset, Inbox, Search, 
 import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,7 +72,7 @@ function SummaryCard({
 }
 
 function Inbox_() {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const [filters, setFilters] = useState<IncidentFilters>(EMPTY);
   const q = useLiveQuery(() => backend.listIncidents(persona), [backend, persona], ["incidents"]);
 
@@ -97,7 +97,7 @@ function Inbox_() {
         <SummaryCard label="Assigned / in progress" value={summary.assigned} icon={UserCheck} tone="text-blue-800" active={isQuick({ response: "active_assignment" })} onClick={() => quick({ response: "active_assignment" })} />
         <SummaryCard label="Resolved" value={summary.resolved} icon={CircleCheckBig} tone="text-[#0b1f3a]" active={isQuick({ response: "resolved" })} onClick={() => quick({ response: "resolved" })} />
       </section>
-      <p className="text-xs text-muted-foreground">Counts are calculated from the demo records you can access. Select a card to filter.</p>
+      <p className="text-xs text-muted-foreground">Counts cover the reports in your area of responsibility. Select a card to filter.</p>
 
       <section aria-label="Filters" className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
         <div className="relative">
@@ -117,7 +117,7 @@ function Inbox_() {
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {persona.role === "city" ? (
             <FilterSelect id="f-brgy" label="Barangay" value={filters.barangay!} onChange={(v) => set({ barangay: v as IncidentFilters["barangay"] })}>
-              <option value="all">All demo barangays</option>
+              <option value="all">All barangays</option>
               {BARANGAYS.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -199,7 +199,7 @@ function Inbox_() {
         <ul className="space-y-2">
           {shown.map((i) => (
             <li key={i.id}>
-              <IncidentRow incident={i} href={`/ops/incidents/${i.id}`} />
+              <IncidentRow incident={i} href={`/admin/incidents/${i.id}`} />
             </li>
           ))}
         </ul>
@@ -234,25 +234,25 @@ function FilterSelect({
 }
 
 export function OpsDashboard() {
-  const { persona, hydrated } = useDemo();
+  const { persona, hydrated } = useApp();
   return (
     <div>
       <PageHeader
-        title="Incident inbox"
+        title="Incident dashboard"
         description={
           hydrated && persona.role === "barangay"
-            ? `Scoped to ${barangayName(persona.barangay)} (your assigned demo barangay). Reports still waiting on residents’ devices are never shown.`
-            : "All demo barangays. Reports still waiting on residents’ devices are never shown."
+            ? `Reports from Barangay ${barangayName(persona.barangay)}. Updates appear here live.`
+            : "Reports from all 27 barangays of San Pedro. Updates appear here live."
         }
         actions={
           <Button asChild variant="outline">
-            <Link href="/ops/desk">
+            <Link href="/admin/desk">
               <Headset aria-hidden /> Assistance desk
             </Link>
           </Button>
         }
       />
-      <RoleGate roles={["barangay", "city"]} title="For operations personnel">
+      <RoleGate roles={["barangay", "city"]}>
         <Inbox_ />
       </RoleGate>
     </div>

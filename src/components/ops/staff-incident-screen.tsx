@@ -5,7 +5,7 @@ import { IncidentWorkspace } from "./incident-workspace";
 
 export function StaffIncidentScreen() {
   return (
-    <RoleGate roles={["barangay", "city"]} stayOnPage title="For operations personnel">
+    <RoleGate roles={["barangay", "city"]}>
       <IncidentWorkspace perspective="staff" />
     </RoleGate>
   );
@@ -13,7 +13,7 @@ export function StaffIncidentScreen() {
 
 export function ResponderIncidentScreen() {
   return (
-    <RoleGate roles={["responder"]} stayOnPage title="For responders">
+    <RoleGate roles={["responder"]}>
       <IncidentWorkspace perspective="responder" />
     </RoleGate>
   );

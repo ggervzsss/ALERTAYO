@@ -87,9 +87,9 @@ export function validateReportInput(input: ReportInput, opts: ValidateOptions = 
   }
 
   if (!input.barangay || !BARANGAYS.some((b) => b.id === input.barangay)) {
-    errors.barangay = "Choose the demo barangay.";
+    errors.barangay = "Choose the barangay.";
   } else if (opts.actor?.role === "barangay" && opts.actor.barangay !== input.barangay) {
-    errors.barangay = "Barangay personnel can only enter reports for their own demo barangay.";
+    errors.barangay = "You can only enter reports for your own barangay.";
   }
 
   const location = input.locationText.trim();
@@ -121,7 +121,7 @@ export function validateReportInput(input: ReportInput, opts: ValidateOptions = 
   if (opts.mode === "desk") {
     const alias = (input.assistedPersonAlias ?? "").trim();
     if (alias.length === 0) {
-      errors.assistedPersonAlias = "Enter initials or an alias for the person being assisted.";
+      errors.assistedPersonAlias = "Enter the name or initials of the person being assisted.";
     } else if (alias.length > LIMITS.aliasMax) {
       errors.assistedPersonAlias = `Keep this under ${LIMITS.aliasMax} characters.`;
     }

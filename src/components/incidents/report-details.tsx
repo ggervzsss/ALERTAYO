@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 import { barangayName, CATEGORY_LABELS } from "@/lib/domain/constants";
 import type { Incident, ReportInput } from "@/lib/domain/types";
+import { ReceivedPhoto } from "./report-photo";
 
 /** The original report as submitted. */
 export function ReportDetails({
@@ -17,7 +18,7 @@ export function ReportDetails({
         <dd>{input.category ? CATEGORY_LABELS[input.category] : "—"}</dd>
       </div>
       <div>
-        <dt className="text-xs font-semibold text-muted-foreground">Demo barangay</dt>
+        <dt className="text-xs font-semibold text-muted-foreground">Barangay</dt>
         <dd>{barangayName(input.barangay)}</dd>
       </div>
       <div className="sm:col-span-2">
@@ -54,8 +55,10 @@ export function ReportDetails({
           <dd>
             {photo.status === "pending_upload" ? (
               <span className="font-medium text-orange-900">Not uploaded yet — still on the reporting device ({photo.name}).</span>
+            ) : photo.status === "received" ? (
+              <ReceivedPhoto path={photo.path} name={photo.name} />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element -- data URL stored in the demo database
+              // eslint-disable-next-line @next/next/no-img-element -- local data URL saved on this device
               <img src={photo.dataUrl} alt="Photograph attached to the report" className="mt-1 max-h-60 rounded-md object-contain" />
             )}
           </dd>

@@ -7,16 +7,16 @@
  * submission idempotent by client-generated ID.
  */
 import type { IDBPDatabase } from "idb";
-import { sortAdvisories, validateAdvisoryInput } from "../domain/advisories";
-import { validateCenterUpdate, type CenterUpdateInput } from "../domain/centers";
-import { ROLE_LABELS } from "../domain/constants";
+import { sortAdvisories, validateAdvisoryInput } from "@/lib/domain/advisories";
+import { validateCenterUpdate, type CenterUpdateInput } from "@/lib/domain/centers";
+import { ROLE_LABELS } from "@/lib/domain/constants";
 import {
   NetworkError,
   NotFoundError,
   PermissionError,
   ValidationError,
-} from "../domain/errors";
-import { filterIncidents, type IncidentFilters } from "../domain/incident-query";
+} from "@/lib/domain/errors";
+import { filterIncidents, type IncidentFilters } from "@/lib/domain/incident-query";
 import {
   canManageAdvisories,
   canManageCenters,
@@ -24,8 +24,8 @@ import {
   canViewIncident,
   filterVisibleIncidents,
   isStaff,
-} from "../domain/permissions";
-import { toPublicIncident } from "../domain/public-view";
+} from "@/lib/domain/permissions";
+import { toPublicIncident } from "@/lib/domain/public-view";
 import type {
   Advisory,
   EvacuationCenter,
@@ -34,13 +34,13 @@ import type {
   Persona,
   PhotoAttachment,
   PublicIncident,
-} from "../domain/types";
-import { validateReportInput, hasErrors } from "../domain/validation";
-import { applyIncidentAction, type IncidentAction } from "../domain/workflow";
-import { buildSeed, SAMPLE_SOURCE_LABEL, SEED_VERSION } from "../fixtures/demo-data";
-import { getPersona } from "../fixtures/personas";
-import { formatReferenceNo, newId } from "../ids";
-import { nowIso } from "../time";
+} from "@/lib/domain/types";
+import { validateReportInput, hasErrors } from "@/lib/domain/validation";
+import { applyIncidentAction, type IncidentAction } from "@/lib/domain/workflow";
+import { buildSeed, SAMPLE_SOURCE_LABEL, SEED_VERSION } from "./seed-data";
+import { getPersona } from "./personas";
+import { formatReferenceNo, newId } from "@/lib/ids";
+import { nowIso } from "@/lib/time";
 import type {
   AdvisoryInput,
   AdvisoryUpdateInput,
@@ -48,10 +48,10 @@ import type {
   IncidentDetail,
   SubmissionEnvelope,
   SubmitResult,
-} from "./backend";
-import { emitChange } from "./change-bus";
-import { openSystemDB, type SystemDB } from "./db";
-import { ALWAYS_ONLINE, type NetworkConditionsProvider } from "./network";
+} from "@/lib/data/backend";
+import { emitChange } from "@/lib/data/change-bus";
+import { openSystemDB, type SystemDB } from "./system-db";
+import { ALWAYS_ONLINE, type NetworkConditionsProvider } from "@/lib/data/network";
 
 export interface MockBackendOptions {
   dbName?: string;
@@ -259,7 +259,7 @@ export class MockBackend implements AlertayoBackend {
       photo: input.photo
         ? photoFails
           ? { status: "pending_upload", name: input.photo.name }
-          : { status: "received", ...input.photo }
+          : { status: "received", name: input.photo.name, type: input.photo.type, size: input.photo.size, path: `${s.clientId}/photo.jpg` }
         : { status: "none" },
       verification: "unverified",
       response: "new",
@@ -319,7 +319,7 @@ export class MockBackend implements AlertayoBackend {
       return incident; // idempotent
     }
     const now = this.now();
-    const updated: Incident = { ...incident, photo: { status: "received", ...photo }, updatedAt: now };
+    const updated: Incident = { ...incident, photo: { status: "received", name: photo.name, type: photo.type, size: photo.size, path: `${clientId}/photo.jpg` }, updatedAt: now };
     await Promise.all([
       tx.objectStore("incidents").put(updated),
       tx.objectStore("events").add({
@@ -430,7 +430,6 @@ export class MockBackend implements AlertayoBackend {
       supersedesId: null,
       supersededById: null,
       changeSummary: null,
-      origin: "demo_created",
       createdById: actor.id,
       createdByName: actor.name,
     };
@@ -476,7 +475,6 @@ export class MockBackend implements AlertayoBackend {
       supersedesId: original.id,
       supersededById: null,
       changeSummary: input.changeSummary.trim(),
-      origin: "demo_created",
       createdById: actor.id,
       createdByName: actor.name,
     };

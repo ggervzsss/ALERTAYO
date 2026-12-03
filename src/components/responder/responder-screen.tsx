@@ -5,11 +5,11 @@ import { PageHeader, SectionTitle } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { IncidentRow } from "@/components/ops/incident-row";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
 
 function Assignments() {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const q = useLiveQuery(() => backend.listIncidents(persona, { sort: "urgent_first" }), [backend, persona], ["incidents"]);
   if (q.loading) return <LoadingState label="Loading assignments…" />;
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
@@ -51,14 +51,14 @@ function Assignments() {
 }
 
 export function ResponderScreen() {
-  const { persona, hydrated } = useDemo();
+  const { persona, hydrated } = useApp();
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="My assignments"
-        description={`${hydrated && persona.role === "responder" ? persona.name + " · " : ""}Only incidents assigned to your team are shown. All responses are simulated.`}
+        description={`${hydrated && persona.role === "responder" ? persona.name + " · " : ""}Incidents assigned to your team. New assignments appear here automatically.`}
       />
-      <RoleGate roles={["responder"]} title="For responders">
+      <RoleGate roles={["responder"]}>
         <Assignments />
       </RoleGate>
     </div>

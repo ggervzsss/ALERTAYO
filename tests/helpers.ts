@@ -1,8 +1,8 @@
-import { MockBackend } from "@/lib/data/mock-backend";
+import { MockBackend } from "./mock/mock-backend";
 import { DeviceStore } from "@/lib/data/outbox";
 import type { FailureMode, NetworkConditions } from "@/lib/data/network";
 import type { ReportInput } from "@/lib/domain/types";
-import { getPersona } from "@/lib/fixtures/personas";
+import { getPersona } from "./mock/personas";
 
 let n = 0;
 
@@ -10,7 +10,11 @@ export function makeEnv() {
   n++;
   const net: NetworkConditions = { online: true, failureMode: "none" };
   const backend = new MockBackend({ dbName: `test-system-${n}-${Math.random()}`, network: () => net });
-  const device = new DeviceStore(backend, { dbName: `test-device-${n}-${Math.random()}`, network: () => net });
+  const device = new DeviceStore(backend, {
+    dbName: `test-device-${n}-${Math.random()}`,
+    network: () => net,
+    resolveActor: (id) => getPersona(id) ?? null,
+  });
   return {
     backend,
     device,
@@ -34,7 +38,7 @@ export function validInput(overrides: Partial<ReportInput> = {}): ReportInput {
   return {
     category: "flooding",
     description: "Water is rising near the demo chapel.",
-    barangay: "demo-a",
+    barangay: "landayan",
     locationText: "Sample Street",
     pin: null,
     needsAssistance: false,

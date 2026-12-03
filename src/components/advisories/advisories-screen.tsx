@@ -3,12 +3,12 @@
 import { Megaphone } from "lucide-react";
 import { PageHeader, SectionTitle } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { AdvisoryCard } from "./advisory-card";
 
 export function AdvisoriesScreen() {
-  const { backend } = useDemo();
+  const { backend } = useApp();
   const q = useLiveQuery(() => backend.listAdvisories(), [backend], ["advisories"]);
   const current = q.data?.filter((a) => a.status === "active") ?? [];
   const outdated = q.data?.filter((a) => a.status !== "active") ?? [];
@@ -17,7 +17,7 @@ export function AdvisoriesScreen() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Advisories"
-        description="Sample warnings for the demo. They are not official warnings. In a real emergency, follow official government channels."
+        description="Advisories for San Pedro, Laguna from City Operations. For national weather bulletins, refer to PAGASA."
       />
       {q.loading ? (
         <LoadingState label="Loading advisories…" />
@@ -27,10 +27,10 @@ export function AdvisoriesScreen() {
         <div className="space-y-6">
           <section aria-labelledby="current-adv">
             <SectionTitle>
-              <span id="current-adv">Current demo advisories ({current.length})</span>
+              <span id="current-adv">Current advisories ({current.length})</span>
             </SectionTitle>
             {current.length === 0 ? (
-              <EmptyState icon={Megaphone} title="No current demo advisories" />
+              <EmptyState icon={Megaphone} title="No current advisories" description="You will see new advisories here as soon as they are issued." />
             ) : (
               <div className="space-y-3">
                 {current.map((a) => (

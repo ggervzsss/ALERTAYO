@@ -2,14 +2,16 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ALERTAYO (Prototype)",
+    name: "ALERTAYO",
+    id: "/",
     short_name: "ALERTAYO",
     description:
-      "Prototype typhoon preparedness, warning dissemination and response coordination. All data is simulated — not for real emergencies.",
+      "Typhoon advisories, evacuation centers and incident reporting for San Pedro, Laguna.",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f4f7fc",
+    background_color: "#1747c5",
+    categories: ["utilities", "news"],
     theme_color: "#1747c5",
     lang: "en",
     icons: [

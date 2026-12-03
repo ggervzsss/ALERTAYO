@@ -9,14 +9,9 @@ export function ReportScreen() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="Report an incident"
-        description="A short guided form. Your entries are saved on this device as you go."
+        description="Tell us what is happening. Your entries are saved on this phone as you go, even without signal."
       />
-      <RoleGate
-        roles={["resident"]}
-        stayOnPage
-        title="Choose a resident demo role to report"
-        reason="Reporting requires the Resident demo role, so each report stays linked to its resident. Staff can enter reports for others at the assistance desk."
-      >
+      <RoleGate roles={["resident"]}>
         <ReportForm mode="resident" />
       </RoleGate>
     </div>

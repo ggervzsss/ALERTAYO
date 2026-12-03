@@ -1,3 +1,4 @@
+import { BARANGAY_LIST } from "./barangays";
 import type {
   AdvisoryLevel,
   BarangayId,
@@ -10,10 +11,7 @@ import type {
   VerificationState,
 } from "./types";
 
-export const BARANGAYS: { id: BarangayId; name: string }[] = [
-  { id: "demo-a", name: "Demo Barangay A" },
-  { id: "demo-b", name: "Demo Barangay B" },
-];
+export const BARANGAYS: { id: BarangayId; name: string }[] = BARANGAY_LIST.map(({ id, name }) => ({ id, name }));
 
 export function barangayName(id: BarangayId | null | undefined): string {
   return BARANGAYS.find((b) => b.id === id)?.name ?? "Unknown area";
@@ -39,7 +37,7 @@ export const DELIVERY_LABELS: Record<DeliveryState, string> = {
   draft: "Draft",
   saved_on_device: "Saved on device",
   sending: "Sending",
-  received: "Received in demo system",
+  received: "Received",
   failed: "Not sent — failed",
 };
 
@@ -64,11 +62,11 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  public: "Public visitor",
+  public: "Guest",
   resident: "Resident",
-  barangay: "Barangay personnel",
-  city: "City personnel",
-  responder: "Responder",
+  barangay: "Barangay operations",
+  city: "City operations",
+  responder: "Response team",
 };
 
 export const ADVISORY_LEVEL_LABELS: Record<AdvisoryLevel, string> = {
@@ -85,8 +83,13 @@ export const CENTER_STATUS_LABELS: Record<CenterStatus, string> = {
   closed: "Closed",
 };
 
-export const PROTOTYPE_NOTICE =
-  "Prototype only. All alerts, incidents, and response actions are simulated. Do not use for real emergencies.";
+/** Shown wherever people report: ALERTAYO does not replace emergency hotlines. */
+export const EMERGENCY_NOTICE = "For life-threatening emergencies, call 911 right away.";
+
+export const HOTLINES: { label: string; number: string; tel: string }[] = [
+  { label: "National Emergency Hotline", number: "911", tel: "911" },
+  { label: "Philippine Red Cross", number: "143", tel: "143" },
+];
 
 export const TAGLINE = "Alerto tayo. Aksyon tayo.";
 

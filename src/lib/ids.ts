@@ -12,6 +12,6 @@ export function newClientSubmissionId(): string {
   return newId("sub");
 }
 
-export function formatReferenceNo(n: number): string {
-  return `AY-${String(n).padStart(4, "0")}`;
+export function formatReferenceNo(n: number, year = new Date().getFullYear()): string {
+  return `AT-${year}-${String(n).padStart(5, "0")}`;
 }

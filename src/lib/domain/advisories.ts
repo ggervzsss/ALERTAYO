@@ -14,7 +14,7 @@ export function validateAdvisoryInput(input: AdvisoryDraftInput, isUpdate: boole
   if (input.title.trim().length > 140) errors.title = "Keep the title under 140 characters.";
   if (input.message.trim().length < 10) errors.message = "Enter the advisory message (at least 10 characters).";
   if (input.message.trim().length > 2000) errors.message = "Keep the message under 2000 characters.";
-  if (input.affectedAreas.filter((a) => a.trim()).length === 0) errors.affectedAreas = "Choose at least one affected demo area.";
+  if (input.affectedAreas.filter((a) => a.trim()).length === 0) errors.affectedAreas = "Choose at least one affected area.";
   if (isUpdate && (input.changeSummary ?? "").trim().length < 5) {
     errors.changeSummary = "Explain what changed (at least 5 characters).";
   }
@@ -27,10 +27,4 @@ export function sortAdvisories(list: Advisory[]): Advisory[] {
     if (a.status !== b.status) return a.status === "active" ? -1 : 1;
     return b.issuedAt.localeCompare(a.issuedAt);
   });
-}
-
-export function advisoryNotice(a: Pick<Advisory, "origin">): string {
-  return a.origin === "seeded_sample"
-    ? "Sample advisory — not an official warning."
-    : "Demo advisory created in this prototype — not an official warning.";
 }

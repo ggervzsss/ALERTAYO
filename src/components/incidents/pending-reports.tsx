@@ -6,7 +6,7 @@ import { Camera, ChevronRight, RotateCcw, Send, Trash } from "lucide-react";
 import { toast } from "sonner";
 import { DeliveryBadge } from "@/components/common/status-badges";
 import { LastUpdated } from "@/components/common/timestamp";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +26,7 @@ import { residentMessageForDelivery } from "@/lib/domain/resident-wording";
 import type { QueuedSubmission } from "@/lib/domain/types";
 
 export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
-  const { device } = useDemo();
+  const { device } = useApp();
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -38,7 +38,7 @@ export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this unsent report?</AlertDialogTitle>
           <AlertDialogDescription>
-            It has not been received by the demo system. Deleting removes it from this device permanently.
+            It hasn’t been sent yet. Deleting removes it from this phone permanently.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -46,7 +46,7 @@ export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
           <AlertDialogAction
             onClick={async () => {
               await device.discard(entry.clientId);
-              toast.success("Unsent report deleted from this device.");
+              toast.success("Unsent report deleted.");
             }}
           >
             Delete
@@ -58,15 +58,15 @@ export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
 }
 
 export function QueuedCard({ entry, href }: { entry: QueuedSubmission; href?: string }) {
-  const { device } = useDemo();
+  const { device } = useApp();
   const [busy, setBusy] = useState(false);
   async function retry() {
     setBusy(true);
     const outcome = await device.deliver(entry.clientId);
     setBusy(false);
-    if (outcome.status === "received") toast.success(`Received in the demo system as ${outcome.incident.referenceNo}.`);
+    if (outcome.status === "received") toast.success(`Report sent. Reference number ${outcome.incident.referenceNo}.`);
     else if (outcome.status === "failed") toast.error(`Still not sent: ${outcome.error}`);
-    else if (outcome.status === "waiting_for_connection") toast.info("No demo connection. The report stays on this device.");
+    else if (outcome.status === "waiting_for_connection") toast.info("No connection. The report stays saved on this phone.");
   }
   return (
     <Card className="border-yellow-400 p-4">
@@ -94,7 +94,7 @@ export function QueuedCard({ entry, href }: { entry: QueuedSubmission; href?: st
         {href ? (
           <Button asChild size="sm" variant="outline">
             <Link href={href}>
-              Inspect <ChevronRight aria-hidden />
+              View <ChevronRight aria-hidden />
             </Link>
           </Button>
         ) : null}
@@ -104,9 +104,9 @@ export function QueuedCard({ entry, href }: { entry: QueuedSubmission; href?: st
   );
 }
 
-/** Reports and photos waiting on this device for the current persona. */
+/** Reports and photos waiting on this device for the signed-in account. */
 export function PendingReportsPanel({ hrefFor }: { hrefFor?: (clientId: string) => string }) {
-  const { device, persona, flushPending, flushing, online } = useDemo();
+  const { device, persona, flushPending, flushing, online } = useApp();
   const q = useLiveQuery(
     async () => {
       const [outbox, photos] = await Promise.all([
@@ -127,17 +127,17 @@ export function PendingReportsPanel({ hrefFor }: { hrefFor?: (clientId: string) 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="pending-title" className="font-bold">
-            Waiting on this device ({outbox.length + photos.length})
+            Waiting to send ({outbox.length + photos.length})
           </h2>
           <p className="text-sm text-muted-foreground">
-            Stored in this browser only. Staff cannot see these until they are received by the demo system.
+            Saved on this phone only. They are sent automatically when you’re online.
           </p>
         </div>
         <Button onClick={() => flushPending()} disabled={flushing}>
-          <Send aria-hidden /> {flushing ? "Sending…" : "Send pending reports"}
+          <Send aria-hidden /> {flushing ? "Sending…" : "Send now"}
         </Button>
       </div>
-      {!online ? <p className="text-sm font-semibold text-orange-900">Demo connection is offline. Turn off “Simulate offline” to send.</p> : null}
+      {!online ? <p className="text-sm font-semibold text-orange-900">You’re offline. These will be sent when your connection returns.</p> : null}
       {outbox.map((e) => (
         <QueuedCard key={e.clientId} entry={e} href={hrefFor?.(e.clientId)} />
       ))}
@@ -149,7 +149,7 @@ export function PendingReportsPanel({ hrefFor }: { hrefFor?: (clientId: string) 
 }
 
 export function PendingPhotoCard({ clientId, name, error, href }: { clientId: string; name: string; error: string | null; href?: string }) {
-  const { device } = useDemo();
+  const { device } = useApp();
   const [busy, setBusy] = useState(false);
   return (
     <Card className="border-orange-300 p-4">
@@ -167,7 +167,7 @@ export function PendingPhotoCard({ clientId, name, error, href }: { clientId: st
             setBusy(true);
             const r = await device.retryPhoto(clientId);
             setBusy(false);
-            if (r.ok) toast.success("Photo received in the demo system.");
+            if (r.ok) toast.success("Photo sent.");
             else toast.error(`Photo not sent: ${r.error}`);
           }}
         >

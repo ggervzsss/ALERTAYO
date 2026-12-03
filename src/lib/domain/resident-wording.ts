@@ -6,18 +6,18 @@ import type { DeliveryState, Incident, QueuedSubmission, ResponseState } from ".
  * help is on the way.
  */
 export const RESIDENT_MESSAGES = {
-  saved_on_device: "Saved on your device — not yet sent.",
-  sending: "Sending to the demo system…",
+  saved_on_device: "Saved on your phone — not yet sent.",
+  sending: "Sending…",
   failed: "Not sent yet — sending failed. Your report is still saved on this device.",
-  received_new: "Received in the demo system — awaiting staff acknowledgment.",
-  acknowledged: "Acknowledged by demo staff — no assistance assigned yet.",
-  assigned: "Assistance assigned — simulated response.",
-  in_progress: "Response in progress — simulated.",
+  received_new: "Received — waiting for your barangay to review it.",
+  acknowledged: "Reviewed by operations — no response team assigned yet.",
+  assigned: "A response team has been assigned.",
+  in_progress: "The response team is working on it.",
   resolved: "Marked resolved — see the resolution note.",
 } as const;
 
 export const RECEIPT_DISCLAIMER =
-  "Receipt by the system is not the same as staff acknowledgment, and neither guarantees that assistance is on the way.";
+  "Receiving your report does not mean help is already on the way. Watch this page for updates, and call 911 if anyone is in immediate danger.";
 
 export function residentMessageForResponse(response: ResponseState): string {
   switch (response) {

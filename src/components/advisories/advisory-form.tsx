@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,9 +14,10 @@ import { ADVISORY_LEVEL_LABELS, BARANGAYS } from "@/lib/domain/constants";
 import { errorMessage, ValidationError } from "@/lib/domain/errors";
 import type { Advisory, AdvisoryLevel } from "@/lib/domain/types";
 
-const AREA_OPTIONS = [...BARANGAYS.map((b) => b.name), "All demo areas"];
+const ALL_AREAS = "All barangays";
+const AREA_OPTIONS = [ALL_AREAS, ...BARANGAYS.map((b) => b.name)];
 
-/** Create a new demo advisory, or issue an update/replacement of an existing one. */
+/** Publish a new advisory, or issue an update/replacement of an existing one. */
 export function AdvisoryFormDialog({
   open,
   onOpenChange,
@@ -26,7 +27,7 @@ export function AdvisoryFormDialog({
   onOpenChange: (v: boolean) => void;
   original?: Advisory;
 }) {
-  const { backend, persona } = useDemo();
+  const { backend, persona } = useApp();
   const isUpdate = !!original;
   const [title, setTitle] = useState(original?.title ?? "");
   const [message, setMessage] = useState(original?.message ?? "");
@@ -53,7 +54,7 @@ export function AdvisoryFormDialog({
     try {
       if (original) await backend.issueAdvisoryUpdate(persona, original.id, input);
       else await backend.publishAdvisory(persona, input);
-      toast.success(isUpdate ? "Update published. The earlier advisory is now marked outdated." : "Demo advisory published.");
+      toast.success(isUpdate ? "Update published. The earlier advisory is now marked outdated." : "Advisory published. Residents see it right away.");
       onOpenChange(false);
     } catch (err) {
       if (err instanceof ValidationError) setErrors(err.fieldErrors);
@@ -67,11 +68,11 @@ export function AdvisoryFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>{isUpdate ? "Issue an update or correction" : "Publish a demo advisory"}</DialogTitle>
+          <DialogTitle>{isUpdate ? "Issue an update or correction" : "Publish an advisory"}</DialogTitle>
           <DialogDescription>
             {isUpdate
               ? "Published wording is never edited. This creates a new advisory that replaces the earlier one; the original stays visible, marked outdated."
-              : "Demo advisories are labelled as not official. Nothing is sent outside this browser."}
+              : "Published advisories appear immediately for every signed-in resident and staff member."}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -98,7 +99,7 @@ export function AdvisoryFormDialog({
             {(p) => <Textarea {...p} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />}
           </Field>
           <fieldset aria-describedby={errors.affectedAreas ? "areas-error" : undefined}>
-            <legend className="text-sm font-semibold">Affected demo areas (required)</legend>
+            <legend className="text-sm font-semibold">Affected areas (required)</legend>
             <div className="mt-1 flex flex-wrap gap-2">
               {AREA_OPTIONS.map((a) => (
                 <label key={a} className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm">
@@ -127,7 +128,7 @@ export function AdvisoryFormDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy ? "Publishing…" : isUpdate ? "Publish update" : "Publish demo advisory"}
+            {busy ? "Publishing…" : isUpdate ? "Publish update" : "Publish advisory"}
           </Button>
         </DialogFooter>
       </DialogContent>

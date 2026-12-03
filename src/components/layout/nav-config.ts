@@ -4,11 +4,13 @@ import {
   FilePlus2,
   Headset,
   House,
-  Inbox,
+  LayoutDashboard,
   Map as MapIcon,
   Megaphone,
   Tent,
   Truck,
+  UserRound,
+  UsersRound,
 } from "lucide-react";
 import type { Role } from "@/lib/domain/types";
 
@@ -21,32 +23,20 @@ export interface NavItem {
   exact?: boolean;
 }
 
+export function isStaffRole(role: Role): boolean {
+  return role === "barangay" || role === "city";
+}
+
 export function navForRole(role: Role): NavItem[] {
   switch (role) {
+    case "resident":
     case "public":
       return [
         { href: "/", label: "Home", icon: House, exact: true },
         { href: "/advisories", label: "Advisories", icon: Megaphone },
-        { href: "/map", label: "Map", icon: MapIcon, match: ["/centers"] },
-        { href: "/prepare", label: "Prepare", icon: BookOpen },
-        { href: "/report", label: "Report", icon: FilePlus2 },
-      ];
-    case "resident":
-      return [
-        { href: "/", label: "Home", icon: House, exact: true },
-        { href: "/advisories", label: "Advisories", icon: Megaphone },
-        { href: "/map", label: "Map", icon: MapIcon, match: ["/centers"] },
         { href: "/report", label: "Report", icon: FilePlus2 },
         { href: "/my-reports", label: "My reports", icon: ClipboardList },
-      ];
-    case "barangay":
-    case "city":
-      return [
-        { href: "/ops", label: "Inbox", icon: Inbox, exact: true, match: ["/ops/incidents"] },
-        { href: "/ops/desk", label: "Assistance desk", icon: Headset },
-        { href: "/map", label: "Map", icon: MapIcon },
-        { href: "/ops/advisories", label: "Advisories", icon: Megaphone },
-        { href: "/ops/centers", label: "Centers", icon: Tent },
+        { href: "/map", label: "Map", icon: MapIcon, match: ["/centers"] },
       ];
     case "responder":
       return [
@@ -54,14 +44,74 @@ export function navForRole(role: Role): NavItem[] {
         { href: "/map", label: "Map", icon: MapIcon },
         { href: "/advisories", label: "Advisories", icon: Megaphone },
         { href: "/centers", label: "Centers", icon: Tent },
+        { href: "/account", label: "Account", icon: UserRound },
       ];
+    case "barangay":
+    case "city": {
+      const items: NavItem[] = [
+        { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, match: ["/admin/incidents"] },
+        { href: "/admin/desk", label: "Assistance desk", icon: Headset },
+        { href: "/admin/map", label: "Map", icon: MapIcon },
+        { href: "/admin/advisories", label: "Advisories", icon: Megaphone },
+        { href: "/admin/centers", label: "Evacuation centers", icon: Tent },
+      ];
+      if (role === "city") items.push({ href: "/admin/accounts", label: "Staff accounts", icon: UsersRound });
+      return items;
+    }
   }
 }
 
+/** Secondary links shown in menus. */
+export const RESIDENT_MORE: NavItem[] = [
+  { href: "/centers", label: "Evacuation centers", icon: Tent },
+  { href: "/prepare", label: "Preparedness guide", icon: BookOpen },
+  { href: "/account", label: "My account", icon: UserRound },
+];
+
 export function homeForRole(role: Role): string {
-  if (role === "barangay" || role === "city") return "/ops";
+  if (isStaffRole(role)) return "/admin";
   if (role === "responder") return "/responder";
+  if (role === "public") return "/login";
   return "/";
+}
+
+export const PUBLIC_PATHS = ["/login", "/signup", "/privacy"];
+const SHARED_PATHS = ["/advisories", "/map", "/centers", "/prepare", "/account", "/privacy"];
+
+function under(pathname: string, prefix: string): boolean {
+  return prefix === "/" ? pathname === "/" : pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some((p) => under(pathname, p));
+}
+
+/** Whether a signed-in account with this role may open the page. */
+export function canOpen(pathname: string, role: Role): boolean {
+  if (SHARED_PATHS.some((p) => under(pathname, p))) return true;
+  switch (role) {
+    case "resident":
+      return ["/", "/report", "/my-reports"].some((p) => under(pathname, p));
+    case "responder":
+      return under(pathname, "/responder");
+    case "barangay":
+      return under(pathname, "/admin") && !under(pathname, "/admin/accounts");
+    case "city":
+      return under(pathname, "/admin");
+    default:
+      return false;
+  }
+}
+
+/** Where to send someone who opens `pathname`, or null to stay. */
+export function redirectFor(pathname: string, signedIn: boolean, role: Role): string | null {
+  const publicPage = isPublicPath(pathname);
+  if (!signedIn) {
+    if (publicPage) return null;
+    return pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(pathname)}`;
+  }
+  if (publicPage) return under(pathname, "/privacy") ? null : homeForRole(role);
+  return canOpen(pathname, role) ? null : homeForRole(role);
 }
 
 export function isActive(item: NavItem, pathname: string | null): boolean {

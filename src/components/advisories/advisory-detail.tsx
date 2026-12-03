@@ -7,14 +7,14 @@ import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { formatManila } from "@/lib/time";
 import { AdvisoryCard } from "./advisory-card";
 
 export function AdvisoryDetail() {
   const { id } = useParams<{ id: string }>();
-  const { backend } = useDemo();
+  const { backend } = useApp();
   const q = useLiveQuery(
     async () => {
       const a = await backend.getAdvisory(id);
@@ -35,7 +35,7 @@ export function AdvisoryDetail() {
     return (
       <EmptyState
         title="Advisory not found"
-        description="It may have been removed when the demo data was reset."
+        description="It may have been removed or the link is incorrect."
         action={<Link className="font-semibold text-primary underline" href="/advisories">See all advisories</Link>}
       />
     );
@@ -86,7 +86,7 @@ export function AdvisoryDetail() {
         )}
       </Card>
       <p className="text-xs text-muted-foreground">
-        This prototype does not provide real warnings or forecasts. Always follow official government channels.
+        Weather forecasts and tropical cyclone bulletins are issued by PAGASA. For life-threatening emergencies, call 911.
       </p>
     </div>
   );

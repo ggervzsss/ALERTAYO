@@ -19,14 +19,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Field, FieldError } from "@/components/common/field";
-import { useDemo } from "@/components/providers/demo-provider";
+import { useApp } from "@/components/providers/app-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { DemoMap } from "@/components/map/demo-map";
+import { AppMap } from "@/components/map/app-map";
 import { BARANGAYS, barangayName, CATEGORIES, CATEGORY_HINTS, CATEGORY_LABELS } from "@/lib/domain/constants";
 import { errorMessage } from "@/lib/domain/errors";
 import { RECEIPT_DISCLAIMER, RESIDENT_MESSAGES } from "@/lib/domain/resident-wording";
@@ -58,7 +58,7 @@ type Result =
   | { kind: "failed"; clientId: string; error: string };
 
 export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
-  const { persona, device, online, ready } = useDemo();
+  const { persona, device, online, ready } = useApp();
   const draftKey = mode === "desk" ? `desk:${persona.id}` : persona.id;
   const lockedBarangay = mode === "desk" && persona.role === "barangay" ? persona.barangay : null;
   const defaultInput = (): ReportInput => ({
@@ -80,7 +80,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
-  // Load a saved draft for this persona once.
+  // Load a saved draft for this account once.
   useEffect(() => {
     if (!ready || loadedFor.current === draftKey) return;
     loadedFor.current = draftKey;
@@ -114,6 +114,8 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
   useEffect(() => {
     if (!ready || !dirty.current || result) return;
     const t = setTimeout(() => {
+      // Re-check at save time: a report sent in the meantime must not come back as a draft.
+      if (!dirty.current) return;
       device.saveDraft(draftKey, step, input).then(() => setDraftState("saved"));
     }, 400);
     return () => clearTimeout(t);
@@ -167,6 +169,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
       return;
     }
     setSubmitting(true);
+    dirty.current = false; // stop any pending autosave of this report
     try {
       const entry = await device.enqueue({
         submittedById: persona.id,
@@ -179,7 +182,8 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
       const outcome = await device.deliver(entry.clientId);
       setResult(toResult(entry.clientId, outcome));
     } catch (err) {
-      toast.error(`Could not save the report on this device: ${errorMessage(err)}`);
+      dirty.current = true;
+      toast.error(`Could not save the report on this phone: ${errorMessage(err)}`);
     } finally {
       setSubmitting(false);
     }
@@ -221,7 +225,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
     toast.success("Draft discarded.");
   }
 
-  const detailsBase = mode === "desk" ? "/ops/incidents" : "/my-reports";
+  const detailsBase = mode === "desk" ? "/admin/incidents" : "/my-reports";
 
   if (result) {
     return (
@@ -255,7 +259,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
       {draftState === "loaded" ? (
         <Alert tone="info">
           <HardDrive aria-hidden />
-          <AlertTitle>Draft restored from this device</AlertTitle>
+          <AlertTitle>Draft restored</AlertTitle>
           <AlertDescription>
             <p>
               You can continue where you left off.{" "}
@@ -310,7 +314,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
               <Field
                 label="Person being assisted"
                 required
-                hint="Initials or an alias only (for example “J.D., walk-in”). Do not enter full names or contact numbers in this prototype."
+                hint="Name or initials of the caller or walk-in, for example “J. Dela Cruz (walk-in)”."
                 error={errors.assistedPersonAlias}
               >
                 {(p) => (
@@ -326,7 +330,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
             <Field
               label="What is happening?"
               required
-              hint="Describe what you see. Please do not include names, phone numbers or medical details."
+              hint="Describe what you see: how deep the water is, what is blocked or damaged, who needs help."
               error={errors.description}
             >
               {(p) => (
@@ -344,7 +348,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                 </>
               )}
             </Field>
-            <Field label="Demo barangay" required error={errors.barangay}>
+            <Field label="Barangay" required error={errors.barangay}>
               {(p) => (
                 <NativeSelect
                   {...p}
@@ -413,8 +417,8 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                   </p>
                 ) : (
                   <div>
-                    <p className="mb-1 text-xs text-muted-foreground">Tap the map to place the pin. Map shows demo areas only.</p>
-                    <DemoMap
+                    <p className="mb-1 text-xs text-muted-foreground">Tap the map to place the pin where the incident is.</p>
+                    <AppMap
                       className="h-64 w-full"
                       label="Map for placing a report pin"
                       pin={input.pin}
@@ -479,8 +483,11 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
               <TriangleExclamationPoint aria-hidden />
               <AlertDescription>
                 <p>
-                  This prototype does not dispatch real help. In a real emergency, contact official emergency services
-                  directly.
+                  If anyone is in immediate danger, call{" "}
+                  <a href="tel:911" className="font-semibold underline">
+                    911
+                  </a>{" "}
+                  now. Reports are reviewed by operations staff before a team is sent.
                 </p>
               </AlertDescription>
             </Alert>
@@ -493,12 +500,12 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
       {isLast ? (
         <Alert tone={online ? "info" : "warning"}>
           <HardDrive aria-hidden />
-          <AlertTitle>{online ? "Ready to send to the demo system" : "You are offline (demo)"}</AlertTitle>
+          <AlertTitle>{online ? "Ready to send" : "You're offline"}</AlertTitle>
           <AlertDescription>
             <p>
               {online
-                ? "Your report is saved on this device first, then sent to the demo system. If sending fails it stays on this device so you can retry."
-                : "Your report will be saved on this device and sent when the demo connection returns. It is not sent yet."}
+                ? "Your report is saved on this phone first, then sent. If sending fails it stays saved so you can retry."
+                : "Your report will be saved on this phone and sent automatically when you're back online."}
             </p>
           </AlertDescription>
         </Alert>
@@ -515,7 +522,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
         {isLast ? (
           <Button type="button" size="lg" onClick={submit} disabled={submitting}>
             <Send aria-hidden />
-            {submitting ? "Saving and sending…" : online ? "Send report" : "Save report on this device"}
+            {submitting ? "Saving and sending…" : online ? "Send report" : "Save report on this phone"}
           </Button>
         ) : (
           <Button type="button" size="lg" onClick={next}>
@@ -535,7 +542,7 @@ function ReviewSummary({ input, mode, onEdit }: { input: ReportInput; mode: "res
     { label: "Category", value: input.category ? CATEGORY_LABELS[input.category] : "—", step: 0 },
     ...(mode === "desk" ? [{ label: "Person assisted", value: input.assistedPersonAlias || "—", step: 1 }] : []),
     { label: "Description", value: input.description || "—", step: 1 },
-    { label: "Demo barangay", value: barangayName(input.barangay), step: 1 },
+    { label: "Barangay", value: barangayName(input.barangay), step: 1 },
     { label: "Location or landmark", value: input.locationText || "—", step: 1 },
     {
       label: "Map pin",
@@ -609,7 +616,7 @@ function SubmissionResult({
             <p>{RECEIPT_DISCLAIMER}</p>
             {result.photoPending ? (
               <p className="font-semibold text-orange-900">
-                The photo could not be sent. It stays on this device; you can retry it from the report details.
+                The photo could not be sent yet. It stays on this phone; you can retry it from the report details.
               </p>
             ) : null}
           </AlertDescription>
@@ -619,13 +626,13 @@ function SubmissionResult({
           <HardDrive aria-hidden />
           <AlertTitle className="text-base">{RESIDENT_MESSAGES.saved_on_device}</AlertTitle>
           <AlertDescription>
-            <p>It will be sent when the demo connection returns, or use “Send pending reports”. Staff cannot see it yet.</p>
+            <p>It will be sent automatically when you’re back online. You can also send it from My reports.</p>
           </AlertDescription>
         </Alert>
       ) : (
         <Alert tone="danger">
           <TriangleExclamationPoint aria-hidden />
-          <AlertTitle className="text-base">Not sent yet — your report is still saved on this device.</AlertTitle>
+          <AlertTitle className="text-base">Not sent yet — your report is still saved on this phone.</AlertTitle>
           <AlertDescription>
             <p>{result.error}</p>
             <p>Retrying is safe: the same report will never be created twice.</p>
@@ -640,7 +647,7 @@ function SubmissionResult({
         ) : null}
         {result.kind === "received" ? (
           <Button asChild>
-            <Link href={detailsHref(result.incidentId)}>{mode === "desk" ? "Open in inbox" : "View report and updates"}</Link>
+            <Link href={detailsHref(result.incidentId)}>{mode === "desk" ? "Open report" : "View report and updates"}</Link>
           </Button>
         ) : mode === "resident" ? (
           <Button asChild variant="outline">

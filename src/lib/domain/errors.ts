@@ -1,6 +1,6 @@
 export class PermissionError extends Error {
   readonly kind = "permission";
-  constructor(message = "This demo role is not allowed to do that.") {
+  constructor(message = "You are not allowed to do that.") {
     super(message);
     this.name = "PermissionError";
   }
@@ -25,7 +25,7 @@ export class ValidationError extends Error {
   }
 }
 
-/** A simulated connectivity or transport failure. Safe to retry. */
+/** A connectivity or transport failure. Safe to retry. */
 export class NetworkError extends Error {
   readonly kind = "network";
   constructor(message: string) {

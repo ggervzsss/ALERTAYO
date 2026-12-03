@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DeviceStore } from "@/lib/data/outbox";
-import { MockBackend } from "@/lib/data/mock-backend";
+import { MockBackend } from "./mock/mock-backend";
 import { makeEnv, persona, tinyPhoto, validInput } from "./helpers";
+import { getPersona } from "./mock/personas";
 
 const enqueueAna = (device: DeviceStore, overrides = {}) =>
   device.enqueue({ submittedById: "res-ana", ownerId: "res-ana", source: "resident_app", input: validInput(overrides) });
@@ -112,13 +113,14 @@ describe("offline outbox", () => {
     await env.backend.ensureSeeded();
     env.setOnline(false);
     const entry = await enqueueAna(env.device);
-    await env.device.saveDraft("res-ben", 1, validInput({ barangay: "demo-b", description: "Draft in progress" }));
+    await env.device.saveDraft("res-ben", 1, validInput({ barangay: "poblacion", description: "Draft in progress" }));
 
     // Simulate a page refresh: brand-new instances over the same databases.
     const backend2 = new MockBackend({ dbName: (env.backend as unknown as { opts: { dbName: string } }).opts.dbName, network: () => env.net });
     const device2 = new DeviceStore(backend2, {
       dbName: (env.device as unknown as { opts: { dbName: string } }).opts.dbName,
       network: () => env.net,
+      resolveActor: (id) => getPersona(id) ?? null,
     });
     expect((await device2.getQueued(entry.clientId))?.ownerId).toBe("res-ana");
     expect((await device2.getDraft("res-ben"))?.input.description).toBe("Draft in progress");
