@@ -1,0 +1,656 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleCheckBig,
+  Construction,
+  Droplets,
+  HandHelping,
+  HardDrive,
+  MapPin,
+  Pencil,
+  RotateCcw,
+  Send,
+  TrafficCone,
+  TriangleExclamationPoint,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Field, FieldError } from "@/components/common/field";
+import { useDemo } from "@/components/providers/demo-provider";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { DemoMap } from "@/components/map/demo-map";
+import { BARANGAYS, barangayName, CATEGORIES, CATEGORY_HINTS, CATEGORY_LABELS } from "@/lib/domain/constants";
+import { errorMessage } from "@/lib/domain/errors";
+import { RECEIPT_DISCLAIMER, RESIDENT_MESSAGES } from "@/lib/domain/resident-wording";
+import type { IncidentCategory, ReportInput } from "@/lib/domain/types";
+import {
+  EMPTY_REPORT_INPUT,
+  errorsForStep,
+  hasErrors,
+  LIMITS,
+  REPORT_STEPS,
+  validateReportInput,
+  type FieldErrors,
+} from "@/lib/domain/validation";
+import type { DeliveryOutcome } from "@/lib/data/outbox";
+import { cn } from "@/lib/utils";
+import { DeviceLocationButton } from "./device-location";
+import { PhotoInput } from "./photo-input";
+
+const CATEGORY_ICONS: Record<IncidentCategory, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
+  flooding: Droplets,
+  blocked_road: TrafficCone,
+  damaged_infrastructure: Construction,
+  assistance_request: HandHelping,
+};
+
+type Result =
+  | { kind: "received"; incidentId: string; referenceNo: string; photoPending: boolean }
+  | { kind: "saved"; clientId: string }
+  | { kind: "failed"; clientId: string; error: string };
+
+export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
+  const { persona, device, online, ready } = useDemo();
+  const draftKey = mode === "desk" ? `desk:${persona.id}` : persona.id;
+  const lockedBarangay = mode === "desk" && persona.role === "barangay" ? persona.barangay : null;
+  const defaultInput = (): ReportInput => ({
+    ...EMPTY_REPORT_INPUT,
+    barangay: persona.barangay,
+    ...(mode === "desk" ? { assistedPersonAlias: "" } : {}),
+  });
+
+  const [step, setStep] = useState(0);
+  const [input, setInput] = useState<ReportInput>(defaultInput);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [showMap, setShowMap] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
+  const [draftState, setDraftState] = useState<"idle" | "loaded" | "saved">("idle");
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const loadedFor = useRef<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  // Load a saved draft for this persona once.
+  useEffect(() => {
+    if (!ready || loadedFor.current === draftKey) return;
+    loadedFor.current = draftKey;
+    let cancelled = false;
+    device.getDraft(draftKey).then((d) => {
+      if (cancelled) return;
+      if (d) {
+        setInput(d.input);
+        setStep(Math.min(d.step, REPORT_STEPS.length - 1));
+        setDraftState("loaded");
+        if (d.input.pin) setShowMap(true);
+      } else {
+        setInput({
+          ...EMPTY_REPORT_INPUT,
+          barangay: persona.barangay,
+          ...(mode === "desk" ? { assistedPersonAlias: "" } : {}),
+        });
+        setStep(0);
+        setDraftState("idle");
+      }
+      setErrors({});
+      setResult(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, device, draftKey, persona.barangay, mode]);
+
+  // Autosave the draft on this device.
+  const dirty = useRef(false);
+  useEffect(() => {
+    if (!ready || !dirty.current || result) return;
+    const t = setTimeout(() => {
+      device.saveDraft(draftKey, step, input).then(() => setDraftState("saved"));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [input, step, ready, device, draftKey, result]);
+
+  function update(patch: Partial<ReportInput>) {
+    dirty.current = true;
+    setInput((cur) => ({ ...cur, ...patch }));
+    // Clear errors only for the fields being edited; keep everything entered.
+    setErrors((cur) => {
+      const next = { ...cur };
+      for (const k of Object.keys(patch)) delete next[k as keyof FieldErrors];
+      return next;
+    });
+  }
+
+  function goTo(n: number) {
+    dirty.current = true;
+    setStep(n);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
+
+  function focusFirstError() {
+    requestAnimationFrame(() => {
+      const el = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], fieldset[aria-describedby] input');
+      (el ?? headingRef.current)?.focus();
+    });
+  }
+
+  function next() {
+    const all = validateReportInput(input, { mode, actor: persona });
+    const stepErrors = errorsForStep(all, step);
+    if (hasErrors(stepErrors)) {
+      setErrors(stepErrors);
+      toast.error("Please check the highlighted fields.");
+      focusFirstError();
+      return;
+    }
+    setErrors({});
+    goTo(step + 1);
+  }
+
+  async function submit() {
+    if (submitting) return;
+    const all = validateReportInput(input, { mode, actor: persona });
+    if (hasErrors(all)) {
+      const firstStep = REPORT_STEPS.findIndex((s) => s.fields.some((f) => all[f]));
+      setErrors(errorsForStep(all, firstStep));
+      goTo(firstStep);
+      toast.error("Some information is missing. Your entries were kept.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const entry = await device.enqueue({
+        submittedById: persona.id,
+        ownerId: mode === "desk" ? null : persona.id,
+        source: mode === "desk" ? "assistance_desk" : "resident_app",
+        input,
+      });
+      await device.clearDraft(draftKey);
+      dirty.current = false;
+      const outcome = await device.deliver(entry.clientId);
+      setResult(toResult(entry.clientId, outcome));
+    } catch (err) {
+      toast.error(`Could not save the report on this device: ${errorMessage(err)}`);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function toResult(clientId: string, outcome: DeliveryOutcome): Result {
+    if (outcome.status === "received") {
+      return {
+        kind: "received",
+        incidentId: outcome.incident.id,
+        referenceNo: outcome.incident.referenceNo,
+        photoPending: outcome.photoPending,
+      };
+    }
+    if (outcome.status === "failed") return { kind: "failed", clientId, error: outcome.error };
+    return { kind: "saved", clientId };
+  }
+
+  async function retry(clientId: string) {
+    setRetrying(true);
+    const outcome = await device.deliver(clientId);
+    setRetrying(false);
+    setResult(toResult(clientId, outcome));
+  }
+
+  function startNew() {
+    dirty.current = false;
+    setInput(defaultInput());
+    setErrors({});
+    setStep(0);
+    setResult(null);
+    setDraftState("idle");
+    setShowMap(false);
+  }
+
+  async function discardDraft() {
+    await device.clearDraft(draftKey);
+    startNew();
+    toast.success("Draft discarded.");
+  }
+
+  const detailsBase = mode === "desk" ? "/ops/incidents" : "/my-reports";
+
+  if (result) {
+    return (
+      <SubmissionResult
+        result={result}
+        mode={mode}
+        detailsHref={(id) => `${detailsBase}/${id}`}
+        onRetry={retry}
+        retrying={retrying}
+        onNew={startNew}
+      />
+    );
+  }
+
+  const stepInfo = REPORT_STEPS[step];
+  const isLast = step === REPORT_STEPS.length - 1;
+
+  return (
+    <div className="space-y-4">
+      <ol className="grid grid-cols-4 gap-1.5" aria-label="Form progress">
+        {REPORT_STEPS.map((s, i) => (
+          <li key={s.id} aria-current={i === step ? "step" : undefined}>
+            <span className={cn("block h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />
+            <span className={cn("mt-1 block text-[11px] leading-tight", i === step ? "font-semibold" : "text-muted-foreground")}>
+              {i + 1}. {s.title}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      {draftState === "loaded" ? (
+        <Alert tone="info">
+          <HardDrive aria-hidden />
+          <AlertTitle>Draft restored from this device</AlertTitle>
+          <AlertDescription>
+            <p>
+              You can continue where you left off.{" "}
+              <button type="button" className="font-semibold underline" onClick={discardDraft}>
+                Discard draft and start over
+              </button>
+            </p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Card ref={formRef} className="p-4 sm:p-5">
+        <h2 ref={headingRef} tabIndex={-1} className="mb-4 text-lg font-bold outline-none">
+          Step {step + 1} of {REPORT_STEPS.length}: {stepInfo.title}
+        </h2>
+
+        {step === 0 ? (
+          <fieldset aria-describedby={errors.category ? "category-error" : undefined}>
+            <legend className="mb-2 text-sm font-semibold">Incident category (required)</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {CATEGORIES.map((c) => {
+                const Icon = CATEGORY_ICONS[c];
+                return (
+                  <label
+                    key={c}
+                    className="flex min-h-16 cursor-pointer items-start gap-3 rounded-lg border-2 p-3 has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
+                  >
+                    <input
+                      type="radio"
+                      name="category"
+                      value={c}
+                      checked={input.category === c}
+                      onChange={() => update({ category: c })}
+                      className="mt-1 size-4 accent-[var(--primary)]"
+                    />
+                    <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                    <span>
+                      <span className="block font-semibold">{CATEGORY_LABELS[c]}</span>
+                      <span className="block text-sm text-muted-foreground">{CATEGORY_HINTS[c]}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <FieldError id="category-error">{errors.category}</FieldError>
+          </fieldset>
+        ) : null}
+
+        {step === 1 ? (
+          <div className="space-y-5">
+            {mode === "desk" ? (
+              <Field
+                label="Person being assisted"
+                required
+                hint="Initials or an alias only (for example “J.D., walk-in”). Do not enter full names or contact numbers in this prototype."
+                error={errors.assistedPersonAlias}
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    value={input.assistedPersonAlias ?? ""}
+                    maxLength={LIMITS.aliasMax}
+                    onChange={(e) => update({ assistedPersonAlias: e.target.value })}
+                  />
+                )}
+              </Field>
+            ) : null}
+            <Field
+              label="What is happening?"
+              required
+              hint="Describe what you see. Please do not include names, phone numbers or medical details."
+              error={errors.description}
+            >
+              {(p) => (
+                <>
+                  <Textarea
+                    {...p}
+                    rows={4}
+                    value={input.description}
+                    maxLength={LIMITS.descriptionMax}
+                    onChange={(e) => update({ description: e.target.value })}
+                  />
+                  <p className="text-right text-xs text-muted-foreground">
+                    {input.description.length}/{LIMITS.descriptionMax}
+                  </p>
+                </>
+              )}
+            </Field>
+            <Field label="Demo barangay" required error={errors.barangay}>
+              {(p) => (
+                <NativeSelect
+                  {...p}
+                  value={input.barangay ?? ""}
+                  disabled={!!lockedBarangay}
+                  onChange={(e) => update({ barangay: (e.target.value || null) as ReportInput["barangay"] })}
+                >
+                  <option value="">Choose…</option>
+                  {BARANGAYS.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field
+              label="Location or landmark"
+              required
+              hint="A street, landmark or nearby place. Avoid exact house numbers."
+              error={errors.locationText}
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  value={input.locationText}
+                  maxLength={LIMITS.locationMax}
+                  onChange={(e) => update({ locationText: e.target.value })}
+                  autoComplete="off"
+                />
+              )}
+            </Field>
+
+            <fieldset className="space-y-3 rounded-lg border p-3">
+              <legend className="px-1 text-sm font-semibold">
+                Map pin <span className="font-normal text-muted-foreground">(optional)</span>
+              </legend>
+              {input.pin ? (
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <MapPin className="size-4 text-red-700" aria-hidden />
+                  Pin set from {input.pin.source === "device" ? "device location" : "the map"} ({input.pin.lat.toFixed(5)},{" "}
+                  {input.pin.lng.toFixed(5)}){input.pin.accuracyM ? `, accuracy about ${input.pin.accuracyM} m` : ""}.
+                  <Button type="button" variant="outline" size="sm" onClick={() => update({ pin: null })}>
+                    Remove pin
+                  </Button>
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">No pin. The location text above is enough.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <DeviceLocationButton
+                  onLocated={(pin) => {
+                    update({ pin });
+                    setShowMap(true);
+                    toast.success("Device location added. Check that the pin looks right.");
+                  }}
+                />
+                <Button type="button" variant="outline" onClick={() => setShowMap((v) => !v)} aria-expanded={showMap}>
+                  <MapPin aria-hidden /> {showMap ? "Hide map" : "Place a pin on the map"}
+                </Button>
+              </div>
+              {showMap ? (
+                mapFailed ? (
+                  <p role="alert" className="text-sm font-medium text-orange-900">
+                    The map could not load (map tiles need an internet connection). Describe the location in words instead.
+                  </p>
+                ) : (
+                  <div>
+                    <p className="mb-1 text-xs text-muted-foreground">Tap the map to place the pin. Map shows demo areas only.</p>
+                    <DemoMap
+                      className="h-64 w-full"
+                      label="Map for placing a report pin"
+                      pin={input.pin}
+                      onPick={(p) => update({ pin: { ...p, source: "map" } })}
+                      onTilesFailed={() => setMapFailed(true)}
+                    />
+                  </div>
+                )
+              ) : null}
+              <FieldError>{errors.pin}</FieldError>
+            </fieldset>
+
+            <PhotoInput value={input.photo} onChange={(photo) => update({ photo })} error={errors.photo} />
+          </div>
+        ) : null}
+
+        {step === 2 ? (
+          <div className="space-y-5">
+            <fieldset aria-describedby={errors.needsAssistance ? "assist-error" : undefined}>
+              <legend className="mb-2 text-sm font-semibold">Is assistance needed? (required)</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  { v: true, label: "Yes, assistance is needed" },
+                  { v: false, label: "No, just reporting" },
+                ].map((o) => (
+                  <label
+                    key={String(o.v)}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 p-3 font-semibold has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
+                  >
+                    <input
+                      type="radio"
+                      name="needs-assistance"
+                      checked={input.needsAssistance === o.v}
+                      onChange={() => update({ needsAssistance: o.v })}
+                      className="size-4 accent-[var(--primary)]"
+                    />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+              <FieldError id="assist-error">{errors.needsAssistance}</FieldError>
+            </fieldset>
+            {input.needsAssistance ? (
+              <Field
+                label="What kind of assistance?"
+                optional
+                hint="A short explanation, e.g. “transport for 3 people”. Do not include medical details or names."
+                error={errors.assistanceDetails}
+              >
+                {(p) => (
+                  <Textarea
+                    {...p}
+                    rows={3}
+                    value={input.assistanceDetails}
+                    maxLength={LIMITS.assistanceMax}
+                    onChange={(e) => update({ assistanceDetails: e.target.value })}
+                  />
+                )}
+              </Field>
+            ) : null}
+            <Alert tone="caution">
+              <TriangleExclamationPoint aria-hidden />
+              <AlertDescription>
+                <p>
+                  This prototype does not dispatch real help. In a real emergency, contact official emergency services
+                  directly.
+                </p>
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : null}
+
+        {isLast ? <ReviewSummary input={input} mode={mode} onEdit={goTo} /> : null}
+      </Card>
+
+      {isLast ? (
+        <Alert tone={online ? "info" : "warning"}>
+          <HardDrive aria-hidden />
+          <AlertTitle>{online ? "Ready to send to the demo system" : "You are offline (demo)"}</AlertTitle>
+          <AlertDescription>
+            <p>
+              {online
+                ? "Your report is saved on this device first, then sent to the demo system. If sending fails it stays on this device so you can retry."
+                : "Your report will be saved on this device and sent when the demo connection returns. It is not sent yet."}
+            </p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {step > 0 ? (
+          <Button type="button" variant="outline" onClick={() => goTo(step - 1)}>
+            <ArrowLeft aria-hidden /> Back
+          </Button>
+        ) : (
+          <span />
+        )}
+        {isLast ? (
+          <Button type="button" size="lg" onClick={submit} disabled={submitting}>
+            <Send aria-hidden />
+            {submitting ? "Saving and sending…" : online ? "Send report" : "Save report on this device"}
+          </Button>
+        ) : (
+          <Button type="button" size="lg" onClick={next}>
+            Next <ArrowRight aria-hidden />
+          </Button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {draftState === "saved" ? "Draft saved on this device." : " "}
+      </p>
+    </div>
+  );
+}
+
+function ReviewSummary({ input, mode, onEdit }: { input: ReportInput; mode: "resident" | "desk"; onEdit: (step: number) => void }) {
+  const rows: { label: string; value: React.ReactNode; step: number }[] = [
+    { label: "Category", value: input.category ? CATEGORY_LABELS[input.category] : "—", step: 0 },
+    ...(mode === "desk" ? [{ label: "Person assisted", value: input.assistedPersonAlias || "—", step: 1 }] : []),
+    { label: "Description", value: input.description || "—", step: 1 },
+    { label: "Demo barangay", value: barangayName(input.barangay), step: 1 },
+    { label: "Location or landmark", value: input.locationText || "—", step: 1 },
+    {
+      label: "Map pin",
+      value: input.pin ? `${input.pin.lat.toFixed(5)}, ${input.pin.lng.toFixed(5)} (${input.pin.source === "device" ? "device location" : "map"})` : "None",
+      step: 1,
+    },
+    {
+      label: "Photo",
+      value: input.photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- local data URL preview
+        <img src={input.photo.dataUrl} alt="Attached photograph" className="mt-1 h-24 rounded-md object-cover" />
+      ) : (
+        "None"
+      ),
+      step: 1,
+    },
+    {
+      label: "Assistance needed",
+      value:
+        input.needsAssistance === null ? "—" : input.needsAssistance ? `Yes${input.assistanceDetails ? ` — ${input.assistanceDetails}` : ""}` : "No",
+      step: 2,
+    },
+  ];
+  return (
+    <div>
+      <p className="mb-3 text-sm text-muted-foreground">Check your report before sending. You can edit any section.</p>
+      <dl className="divide-y rounded-lg border">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-start gap-3 p-3">
+            <div className="min-w-0 flex-1">
+              <dt className="text-xs font-semibold text-muted-foreground">{r.label}</dt>
+              <dd className="mt-0.5 text-sm break-words whitespace-pre-wrap">{r.value}</dd>
+            </div>
+            <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(r.step)}>
+              <Pencil aria-hidden /> Edit<span className="sr-only"> {r.label}</span>
+            </Button>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function SubmissionResult({
+  result,
+  mode,
+  detailsHref,
+  onRetry,
+  retrying,
+  onNew,
+}: {
+  result: Result;
+  mode: "resident" | "desk";
+  detailsHref: (id: string) => string;
+  onRetry: (clientId: string) => void;
+  retrying: boolean;
+  onNew: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), [result]);
+  return (
+    <div ref={ref} tabIndex={-1} className="space-y-4 outline-none" aria-live="polite">
+      {result.kind === "received" ? (
+        <Alert tone="info">
+          <CircleCheckBig aria-hidden />
+          <AlertTitle className="text-base">{RESIDENT_MESSAGES.received_new}</AlertTitle>
+          <AlertDescription>
+            <p>
+              Reference number: <strong className="text-base">{result.referenceNo}</strong>
+            </p>
+            <p>{RECEIPT_DISCLAIMER}</p>
+            {result.photoPending ? (
+              <p className="font-semibold text-orange-900">
+                The photo could not be sent. It stays on this device; you can retry it from the report details.
+              </p>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : result.kind === "saved" ? (
+        <Alert tone="caution">
+          <HardDrive aria-hidden />
+          <AlertTitle className="text-base">{RESIDENT_MESSAGES.saved_on_device}</AlertTitle>
+          <AlertDescription>
+            <p>It will be sent when the demo connection returns, or use “Send pending reports”. Staff cannot see it yet.</p>
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Alert tone="danger">
+          <TriangleExclamationPoint aria-hidden />
+          <AlertTitle className="text-base">Not sent yet — your report is still saved on this device.</AlertTitle>
+          <AlertDescription>
+            <p>{result.error}</p>
+            <p>Retrying is safe: the same report will never be created twice.</p>
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {result.kind === "failed" ? (
+          <Button onClick={() => onRetry(result.clientId)} disabled={retrying}>
+            <RotateCcw aria-hidden /> {retrying ? "Retrying…" : "Retry sending"}
+          </Button>
+        ) : null}
+        {result.kind === "received" ? (
+          <Button asChild>
+            <Link href={detailsHref(result.incidentId)}>{mode === "desk" ? "Open in inbox" : "View report and updates"}</Link>
+          </Button>
+        ) : mode === "resident" ? (
+          <Button asChild variant="outline">
+            <Link href={`/my-reports/${result.clientId}`}>View saved report</Link>
+          </Button>
+        ) : null}
+        <Button variant="outline" onClick={onNew}>
+          {mode === "desk" ? "Enter another report" : "Report another incident"}
+        </Button>
+      </div>
+    </div>
+  );
+}
