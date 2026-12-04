@@ -6,20 +6,16 @@ import {
   ArrowLeft,
   ArrowRight,
   CircleCheckBig,
-  CircleEllipsis,
-  Construction,
-  Droplets,
-  HandHelping,
   HardDrive,
   MapPin,
   Pencil,
   RotateCcw,
   Send,
-  TrafficCone,
   TriangleExclamationPoint,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Field, FieldError } from "@/components/common/field";
+import { CATEGORY_ICONS } from "@/components/common/category-icon";
 import { useApp } from "@/components/providers/app-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,7 +27,7 @@ import { AppMap } from "@/components/map/app-map";
 import { BARANGAYS, barangayName, CATEGORIES, CATEGORY_HINTS, CATEGORY_LABELS } from "@/lib/domain/constants";
 import { errorMessage } from "@/lib/domain/errors";
 import { RECEIPT_DISCLAIMER, RESIDENT_MESSAGES } from "@/lib/domain/resident-wording";
-import type { IncidentCategory, PinnedLocation, ReportInput } from "@/lib/domain/types";
+import type { PinnedLocation, ReportInput } from "@/lib/domain/types";
 import {
   EMPTY_REPORT_INPUT,
   errorsForStep,
@@ -48,13 +44,6 @@ import { DeviceLocationButton } from "./device-location";
 import { DictationButton } from "./dictation";
 import { PhotoInput } from "./photo-input";
 
-const CATEGORY_ICONS: Record<IncidentCategory, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
-  flooding: Droplets,
-  blocked_road: TrafficCone,
-  damaged_infrastructure: Construction,
-  assistance_request: HandHelping,
-  other: CircleEllipsis,
-};
 
 type Result =
   | { kind: "received"; incidentId: string; referenceNo: string; photoPending: boolean }

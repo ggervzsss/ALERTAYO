@@ -4,35 +4,26 @@ import {
   CircleDot,
   CircleQuestionMark,
   Eye,
-  HardDrive,
   Headset,
-  Inbox,
-  Info,
-  LoaderCircle,
   Minus,
   OctagonExclamationPoint,
   ShieldExclamationPoint,
   Siren,
   Smartphone,
-  TriangleExclamationPoint,
   Truck,
   UserCheck,
   Users,
 } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import {
-  ADVISORY_LEVEL_LABELS,
   CENTER_STATUS_LABELS,
-  DELIVERY_LABELS,
   PRIORITY_LABELS,
   RESPONSE_LABELS,
   VERIFICATION_LABELS,
 } from "@/lib/domain/constants";
 import { capacityLevel } from "@/lib/domain/centers";
 import type {
-  AdvisoryLevel,
   CenterStatus,
-  DeliveryState,
   EvacuationCenter,
   Priority,
   ReportSource,
@@ -41,14 +32,6 @@ import type {
 } from "@/lib/domain/types";
 
 type Spec = { tone: BadgeTone; icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }> };
-
-const DELIVERY: Record<DeliveryState, Spec> = {
-  draft: { tone: "neutral", icon: Smartphone },
-  saved_on_device: { tone: "yellow", icon: HardDrive },
-  sending: { tone: "blue", icon: LoaderCircle },
-  received: { tone: "blue", icon: Inbox },
-  failed: { tone: "red", icon: TriangleExclamationPoint },
-};
 
 const VERIFICATION: Record<VerificationState, Spec> = {
   unverified: { tone: "neutral", icon: CircleQuestionMark },
@@ -70,13 +53,6 @@ const PRIORITY: Record<Priority, Spec> = {
   urgent: { tone: "redSolid", icon: Siren },
 };
 
-const LEVEL: Record<AdvisoryLevel, Spec> = {
-  information: { tone: "blue", icon: Info },
-  caution: { tone: "yellow", icon: TriangleExclamationPoint },
-  warning: { tone: "orange", icon: OctagonExclamationPoint },
-  urgent: { tone: "redSolid", icon: Siren },
-};
-
 const CENTER: Record<CenterStatus, Spec> = {
   open: { tone: "blue", icon: CircleCheckBig },
   full: { tone: "red", icon: OctagonExclamationPoint },
@@ -95,10 +71,6 @@ function Status({ spec, label, prefix, spin }: { spec: Spec; label: string; pref
   );
 }
 
-export function DeliveryBadge({ value }: { value: DeliveryState }) {
-  return <Status spec={DELIVERY[value]} label={DELIVERY_LABELS[value]} prefix="Delivery" spin={value === "sending"} />;
-}
-
 export function VerificationBadge({ value }: { value: VerificationState }) {
   return <Status spec={VERIFICATION[value]} label={VERIFICATION_LABELS[value]} prefix="Verification" />;
 }
@@ -110,10 +82,6 @@ export function ResponseBadge({ value }: { value: ResponseState }) {
 export function PriorityBadge({ value, hideUnassessed }: { value: Priority; hideUnassessed?: boolean }) {
   if (hideUnassessed && value === "unassessed") return null;
   return <Status spec={PRIORITY[value]} label={value === "unassessed" ? "Priority not assessed" : PRIORITY_LABELS[value]} prefix="Priority" />;
-}
-
-export function AdvisoryLevelBadge({ value }: { value: AdvisoryLevel }) {
-  return <Status spec={LEVEL[value]} label={ADVISORY_LEVEL_LABELS[value]} prefix="Level" />;
 }
 
 export function CenterStatusBadge({ value }: { value: CenterStatus }) {

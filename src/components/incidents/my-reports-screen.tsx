@@ -2,18 +2,56 @@
 
 import Link from "next/link";
 import { ChevronRight, ClipboardList, FilePlus2 } from "lucide-react";
+import { CATEGORY_ICONS } from "@/components/common/category-icon";
 import { PageHeader, SectionTitle } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
-import { DeliveryBadge, ResponseBadge, VerificationBadge } from "@/components/common/status-badges";
-import { LastUpdated } from "@/components/common/timestamp";
+import { RelativeTime } from "@/components/common/timestamp";
 import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { barangayName, CATEGORY_LABELS } from "@/lib/domain/constants";
-import { residentMessageForResponse } from "@/lib/domain/resident-wording";
+import type { Incident } from "@/lib/domain/types";
+import { cn } from "@/lib/utils";
 import { PendingReportsPanel } from "./pending-reports";
+import { ReportProgress } from "./report-progress";
+
+/** One sent report: what, where, and how far along it is. The whole card opens it. */
+function ReportItem({ incident: i }: { incident: Incident }) {
+  const Icon = CATEGORY_ICONS[i.category];
+  const resolved = i.response === "resolved";
+  return (
+    <Card className="relative flex items-start gap-3 p-4 transition-colors hover:bg-accent has-focus-visible:outline-3 has-focus-visible:outline-ring">
+      <span
+        className={cn(
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-lg",
+          resolved ? "bg-muted text-muted-foreground" : "bg-blue-50 text-primary",
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="min-w-0 truncate leading-snug font-semibold">
+            <Link href={`/my-reports/${i.id}`} className="outline-none after:absolute after:inset-0 after:rounded-xl">
+              {CATEGORY_LABELS[i.category]}
+              <span className="sr-only">, reference {i.referenceNo}</span>
+            </Link>
+          </h3>
+          <RelativeTime iso={i.updatedAt} className="shrink-0 text-xs text-muted-foreground" />
+        </div>
+        <p className="truncate text-sm text-muted-foreground">
+          {i.locationText}, {barangayName(i.barangay)}
+        </p>
+        <div className="mt-2">
+          <ReportProgress response={i.response} />
+        </div>
+      </div>
+      <ChevronRight className="mt-2.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+    </Card>
+  );
+}
 
 function SentReports() {
   const { backend, persona } = useApp();
@@ -24,8 +62,8 @@ function SentReports() {
     return (
       <EmptyState
         icon={ClipboardList}
-        title="No reports received yet"
-        description="Reports you send will appear here with their delivery, verification and response status."
+        title="No reports yet"
+        description="Reports you send appear here so you can follow their progress."
         action={
           <Button asChild>
             <Link href="/report">
@@ -37,30 +75,10 @@ function SentReports() {
     );
   }
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-2">
       {q.data.map((i) => (
         <li key={i.id}>
-          <Card className="p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-bold">{i.referenceNo}</span>
-              <DeliveryBadge value="received" />
-              <VerificationBadge value={i.verification} />
-              <ResponseBadge value={i.response} />
-            </div>
-            <p className="mt-2 font-semibold">
-              {CATEGORY_LABELS[i.category]} — {i.locationText}
-            </p>
-            <p className="text-sm text-muted-foreground">{barangayName(i.barangay)}</p>
-            <p className="mt-1 text-sm">{residentMessageForResponse(i.response)}</p>
-            <LastUpdated iso={i.updatedAt} className="mt-1" />
-            <Link
-              href={`/my-reports/${i.id}`}
-              className="mt-2 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary hover:underline"
-            >
-              View details and timeline <ChevronRight className="size-4" aria-hidden />
-              <span className="sr-only">for {i.referenceNo}</span>
-            </Link>
-          </Card>
+          <ReportItem incident={i} />
         </li>
       ))}
     </ul>
@@ -70,15 +88,12 @@ function SentReports() {
 export function MyReportsScreen() {
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        title="My reports"
-        description="Reports you sent from your account, with their latest status."
-      />
+      <PageHeader title="My reports" />
       <RoleGate roles={["resident"]}>
         <div className="space-y-6">
           <PendingReportsPanel hrefFor={(id) => `/my-reports/${id}`} />
           <section>
-            <SectionTitle>Sent reports</SectionTitle>
+            <SectionTitle>Sent</SectionTitle>
             <SentReports />
           </section>
         </div>

@@ -96,7 +96,7 @@ await fillReport(r.page, `Knee-deep water along the creek, still rising (${stamp
 check(true, "photo resized to JPEG before sending");
 await shot(r.page, "03-review");
 await r.page.getByRole("button", { name: "Send report" }).click();
-await r.page.getByText("Received — waiting for your barangay to review it.").first().waitFor({ timeout: 20000 });
+await r.page.getByText("Received. Your barangay will review it.").first().waitFor({ timeout: 20000 });
 const ref = (await r.page.locator("strong", { hasText: /^AT-\d{4}-\d{5}$/ }).first().textContent())?.trim();
 check(/^AT-\d{4}-\d{5}$/.test(ref ?? ""), `received with reference ${ref}`);
 await shot(r.page, "04-received");
@@ -113,7 +113,7 @@ await r.ctx.setOffline(false);
 await r.page.goto(`${BASE}/my-reports`, { waitUntil: "networkidle" });
 await r.page.getByText(`Offline report: drainage overflowing (${stamp}).`).first().waitFor({ timeout: 5000 }).catch(() => {});
 await r.page.waitForFunction(() => !document.body.innerText.includes("Waiting to send ("), null, { timeout: 25000 }).catch(() => {});
-check(!(await r.page.getByText("Waiting to send (").isVisible()), "saved report sent automatically after reconnecting");
+check(!(await r.page.getByText("Not sent yet", { exact: true }).isVisible()), "saved report sent automatically after reconnecting");
 
 // 4. City operations triages and assigns on the desktop console.
 const s = await newPage("desktop");
@@ -160,7 +160,7 @@ check(true, "team marked the case completed");
 
 // 6. The resident sees the outcome.
 await r.page.goto(`${BASE}/my-reports`, { waitUntil: "networkidle" });
-await r.page.getByRole("link", { name: new RegExp(`for ${ref}`) }).first().click();
+await r.page.getByRole("link", { name: new RegExp(`reference ${ref}`) }).first().click();
 await r.page.getByText(/Both seniors safely moved/).first().waitFor({ timeout: 10000 });
 check(true, "resident sees the resolution note");
 check(!(await r.page.getByText(team.fullName).isVisible()), "resident does not see internal team name");

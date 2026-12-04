@@ -13,7 +13,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { TimeText } from "@/components/common/timestamp";
+import { RelativeTime, TimeText } from "@/components/common/timestamp";
 import { ROLE_LABELS } from "@/lib/domain/constants";
 import type { IncidentEvent, IncidentEventType } from "@/lib/domain/types";
 import { describeEvent } from "@/lib/domain/workflow";
@@ -63,10 +63,16 @@ export function Timeline({ events, audience }: { events: IncidentEvent[]; audien
                 )
               ) : null}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {audience === "staff" ? `${e.actorName} · ${ROLE_LABELS[e.actorRole]}` : e.actorName} ·{" "}
-              <TimeText iso={e.at} />
-            </p>
+            {audience === "staff" ? (
+              <p className="text-xs text-muted-foreground">
+                {`${e.actorName} · ${ROLE_LABELS[e.actorRole]}`} · <TimeText iso={e.at} />
+              </p>
+            ) : (
+              <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                <span>{e.actorName}</span>
+                <RelativeTime iso={e.at} />
+              </p>
+            )}
             {e.type === "received" && e.data.source === "assistance_desk" ? (
               <p className="mt-1 text-sm">Entered at the assistance desk.</p>
             ) : null}

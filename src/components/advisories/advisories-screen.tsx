@@ -26,10 +26,7 @@ export function AdvisoriesScreen() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        title="Advisories"
-        description="Current advisories for San Pedro, Laguna from City Operations. For national weather bulletins, refer to PAGASA."
-      />
+      <PageHeader title="Advisories" />
       {q.loading ? (
         <LoadingState label="Loading advisories…" />
       ) : q.error ? (
@@ -65,11 +62,12 @@ export function AdvisoriesScreen() {
               </SectionTitle>
               <div className="space-y-3">
                 {others.map((a) => (
-                  <AdvisoryCard key={a.id} advisory={a} href={`/advisories/${a.id}`} compact />
+                  <AdvisoryCard key={a.id} advisory={a} href={`/advisories/${a.id}`} />
                 ))}
               </div>
             </section>
           ) : null}
+          <p className="text-xs text-muted-foreground">From San Pedro City Operations. For weather bulletins, follow PAGASA.</p>
         </div>
       )}
     </div>

@@ -2,21 +2,21 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { HardDrive, Info } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { CATEGORY_ICONS } from "@/components/common/category-icon";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
-import { DeliveryBadge, ResponseBadge, VerificationBadge } from "@/components/common/status-badges";
-import { LastUpdated, TimeText } from "@/components/common/timestamp";
+import { RelativeTime, TimeText } from "@/components/common/timestamp";
 import { useApp } from "@/components/providers/app-provider";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { useLiveQuery } from "@/hooks/use-live-query";
-import { CATEGORY_LABELS } from "@/lib/domain/constants";
+import { barangayName, CATEGORY_LABELS } from "@/lib/domain/constants";
 import { NotFoundError } from "@/lib/domain/errors";
 import { RECEIPT_DISCLAIMER, residentMessage } from "@/lib/domain/resident-wording";
 import { PendingPhotoCard, QueuedCard } from "./pending-reports";
 import { ReportDetails } from "./report-details";
+import { ReportProgress } from "./report-progress";
 import { Timeline } from "./timeline";
 
 function Detail() {
@@ -68,66 +68,78 @@ function Detail() {
     const e = q.data.queued;
     return (
       <div className="space-y-4">
-        <Alert tone={e.delivery === "failed" ? "danger" : "caution"}>
-          <HardDrive aria-hidden />
-          <AlertTitle>{residentMessage(e)}</AlertTitle>
-          <AlertDescription>
-            <p>This report is saved on this phone and hasn’t reached operations yet. It is sent automatically when you’re online.</p>
-          </AlertDescription>
-        </Alert>
         <QueuedCard entry={e} />
-        <Card className="p-4">
-          <h2 className="mb-3 font-bold">Your report (saved on this phone)</h2>
+        <YourReport>
           <ReportDetails input={e.input} photo={e.input.photo ? { status: "local", dataUrl: e.input.photo.dataUrl, name: e.input.photo.name } : undefined} />
-          <p className="mt-3 text-xs text-muted-foreground">
-            Created <TimeText iso={e.createdAt} />
-          </p>
-        </Card>
+        </YourReport>
       </div>
     );
   }
 
   const { incident: i, events, pendingPhoto } = q.data;
+  const Icon = CATEGORY_ICONS[i.category];
   return (
-    <div className="space-y-4">
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-base font-bold">{i.referenceNo}</span>
-          <DeliveryBadge value="received" />
-          <VerificationBadge value={i.verification} />
-          <ResponseBadge value={i.response} />
+    <div className="space-y-5">
+      <Card className="space-y-4 p-4">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-primary">
+            <Icon className="size-6" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-lg leading-snug font-bold">{CATEGORY_LABELS[i.category]}</h2>
+            <p className="text-sm text-muted-foreground">
+              {i.locationText}, {barangayName(i.barangay)}
+            </p>
+          </div>
         </div>
-        <p className="mt-2 text-lg font-bold">{CATEGORY_LABELS[i.category]}</p>
-        <p className="mt-1 font-semibold text-primary">{residentMessage(i)}</p>
-        {i.response !== "resolved" ? (
-          <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {RECEIPT_DISCLAIMER}
-          </p>
-        ) : null}
-        <LastUpdated iso={i.updatedAt} className="mt-2" />
+        <ReportProgress response={i.response} variant="full" />
+        <div className="space-y-1">
+          <p className="font-semibold">{residentMessage(i)}</p>
+          {i.response === "new" ? <p className="text-sm text-muted-foreground">{RECEIPT_DISCLAIMER}</p> : null}
+        </div>
+        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+          <span>
+            Reference <span className="font-semibold text-foreground tabular-nums">{i.referenceNo}</span>
+          </span>
+          <RelativeTime iso={i.updatedAt} prefix="Updated" />
+        </p>
       </Card>
       {pendingPhoto ? (
         <PendingPhotoCard clientId={pendingPhoto.clientId} name={pendingPhoto.photo.name} error={pendingPhoto.lastError} />
       ) : null}
-      <Card className="p-4">
-        <h2 className="mb-3 font-bold">Progress timeline</h2>
+      <section aria-labelledby="updates" className="px-1">
+        <h2 id="updates" className="mb-3 text-base font-bold">
+          Updates
+        </h2>
         <Timeline events={events} audience="resident" />
-      </Card>
-      <Card className="p-4">
-        <h2 className="mb-3 font-bold">Your original report</h2>
+      </section>
+      <YourReport>
         <ReportDetails input={i} photo={i.photo} />
         <p className="mt-3 text-xs text-muted-foreground">
-          Created <TimeText iso={i.reportedAt} /> · Received <TimeText iso={i.receivedAt} />
+          Sent <TimeText iso={i.reportedAt} />
         </p>
-      </Card>
+      </YourReport>
     </div>
+  );
+}
+
+/** The original report, folded away: the status above is what people come for. */
+function YourReport({ children }: { children: React.ReactNode }) {
+  return (
+    <details className="group rounded-xl border bg-card shadow-sm">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+        What you reported
+        <ChevronDown className="size-5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="border-t p-4">{children}</div>
+    </details>
   );
 }
 
 export function ReportDetailScreen() {
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Report details" backHref="/my-reports" backLabel="My reports" />
+      <PageHeader title="Report" backHref="/my-reports" backLabel="My reports" />
       <RoleGate roles={["resident"]}>
         <Detail />
       </RoleGate>

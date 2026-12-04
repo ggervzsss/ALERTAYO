@@ -15,6 +15,17 @@ export function TimeText({ iso, className }: { iso: string; className?: string }
   );
 }
 
+/** "2 hours ago", with the exact Manila time on hover and for screen readers. */
+export function RelativeTime({ iso, prefix, className }: { iso: string; prefix?: string; className?: string }) {
+  const now = useNow();
+  return (
+    <time dateTime={iso} title={formatManila(iso)} className={className} suppressHydrationWarning>
+      {prefix ? `${prefix} ` : ""}
+      {formatRelative(iso, now)}
+    </time>
+  );
+}
+
 /** "Last updated …" line shown on every operational record. */
 export function LastUpdated({
   iso,

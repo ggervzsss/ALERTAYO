@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, ChevronRight, RotateCcw, Send, Trash } from "lucide-react";
+import { Camera, HardDrive, RotateCcw, Send, Trash, TriangleExclamationPoint } from "lucide-react";
 import { toast } from "sonner";
-import { DeliveryBadge } from "@/components/common/status-badges";
-import { LastUpdated } from "@/components/common/timestamp";
+import { CATEGORY_ICONS } from "@/components/common/category-icon";
+import { RelativeTime } from "@/components/common/timestamp";
 import { useApp } from "@/components/providers/app-provider";
 import {
   AlertDialog,
@@ -22,8 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { CATEGORY_LABELS } from "@/lib/domain/constants";
-import { residentMessageForDelivery } from "@/lib/domain/resident-wording";
 import type { QueuedSubmission } from "@/lib/domain/types";
+import { cn } from "@/lib/utils";
 
 export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
   const { device } = useApp();
@@ -31,7 +31,7 @@ export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="ghost" size="sm" className="text-red-800">
-          <Trash aria-hidden /> Delete unsent report
+          <Trash aria-hidden /> Delete
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -57,6 +57,14 @@ export function DiscardQueuedButton({ entry }: { entry: QueuedSubmission }) {
   );
 }
 
+/** Why a report hasn't been sent, in one line. */
+function queuedStatus(entry: QueuedSubmission): { text: string; tone: "wait" | "fail" } {
+  if (entry.delivery === "sending") return { text: "Sending…", tone: "wait" };
+  if (entry.delivery === "failed") return { text: entry.lastError ? `Not sent: ${entry.lastError}` : "Sending failed", tone: "fail" };
+  return { text: "Saved on this phone, not sent yet", tone: "wait" };
+}
+
+/** A report still on this phone. With `href`, the card opens it. */
 export function QueuedCard({ entry, href }: { entry: QueuedSubmission; href?: string }) {
   const { device } = useApp();
   const [busy, setBusy] = useState(false);
@@ -68,37 +76,51 @@ export function QueuedCard({ entry, href }: { entry: QueuedSubmission; href?: st
     else if (outcome.status === "failed") toast.error(`Still not sent: ${outcome.error}`);
     else if (outcome.status === "waiting_for_connection") toast.info("No connection. The report stays saved on this phone.");
   }
+  const status = queuedStatus(entry);
+  const Icon = entry.input.category ? CATEGORY_ICONS[entry.input.category] : HardDrive;
+  const title = entry.input.category ? CATEGORY_LABELS[entry.input.category] : "Report";
+  const sending = busy || entry.delivery === "sending";
   return (
-    <Card className="border-yellow-400 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <DeliveryBadge value={entry.delivery} />
-        <span className="text-xs text-muted-foreground">Reference number given after it is received</span>
-      </div>
-      <p className="mt-2 font-semibold">
-        {entry.input.category ? CATEGORY_LABELS[entry.input.category] : "Report"} — {entry.input.locationText}
-      </p>
-      <p className="mt-1 text-sm">{residentMessageForDelivery(entry.delivery)}</p>
-      {entry.input.assistedPersonAlias ? (
-        <p className="text-sm text-muted-foreground">For: {entry.input.assistedPersonAlias}</p>
-      ) : null}
-      <p className="mt-1 text-xs text-muted-foreground">
-        Send attempts: {entry.attempts}
-        {entry.lastError ? ` · Last error: ${entry.lastError}` : ""}
-      </p>
-      <LastUpdated iso={entry.updatedAt} className="mt-1" />
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" onClick={retry} disabled={busy || entry.delivery === "sending"}>
-          {entry.delivery === "failed" ? <RotateCcw aria-hidden /> : <Send aria-hidden />}
-          {busy || entry.delivery === "sending" ? "Sending…" : entry.delivery === "failed" ? "Retry sending" : "Send now"}
-        </Button>
-        {href ? (
-          <Button asChild size="sm" variant="outline">
-            <Link href={href}>
-              View <ChevronRight aria-hidden />
+    <Card className={cn("relative flex items-start gap-3 p-4", status.tone === "fail" ? "border-red-300" : "border-yellow-400")}>
+      <span
+        className={cn(
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-lg",
+          status.tone === "fail" ? "bg-red-100 text-red-800" : "bg-yellow-100 text-yellow-800",
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="leading-snug font-semibold">
+          {href ? (
+            <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:underline">
+              {title}
             </Link>
+          ) : (
+            title
+          )}
+        </h3>
+        <p className="truncate text-sm text-muted-foreground">
+          {entry.input.locationText}
+          {entry.input.assistedPersonAlias ? `, for ${entry.input.assistedPersonAlias}` : ""}
+        </p>
+        <p className={cn("mt-1.5 flex items-start gap-1.5 text-sm font-medium", status.tone === "fail" ? "text-red-800" : "text-yellow-900")}>
+          {status.tone === "fail" ? (
+            <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0" aria-hidden />
+          ) : (
+            <HardDrive className="mt-0.5 size-4 shrink-0" aria-hidden />
+          )}
+          {status.text}
+        </p>
+        {/* Buttons sit above the card's stretched link. */}
+        <div className="relative z-10 mt-3 flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={retry} disabled={sending}>
+            {entry.delivery === "failed" ? <RotateCcw aria-hidden /> : <Send aria-hidden />}
+            {sending ? "Sending…" : entry.delivery === "failed" ? "Try again" : "Send now"}
           </Button>
-        ) : null}
-        <DiscardQueuedButton entry={entry} />
+          <DiscardQueuedButton entry={entry} />
+          <RelativeTime iso={entry.createdAt} prefix="Saved" className="ml-auto text-xs text-muted-foreground" />
+        </div>
       </div>
     </Card>
   );
@@ -120,30 +142,38 @@ export function PendingReportsPanel({ hrefFor }: { hrefFor?: (clientId: string) 
   );
   const outbox = q.data?.outbox ?? [];
   const photos = q.data?.photos ?? [];
-  if (outbox.length === 0 && photos.length === 0) return null;
+  const total = outbox.length + photos.length;
+  if (total === 0) return null;
 
   return (
-    <section aria-labelledby="pending-title" className="space-y-3 rounded-xl border-2 border-yellow-400 bg-yellow-50/60 p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section aria-labelledby="pending-title" className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="pending-title" className="font-bold">
-            Waiting to send ({outbox.length + photos.length})
+          <h2 id="pending-title" className="text-base font-bold sm:text-lg">
+            Not sent yet
           </h2>
           <p className="text-sm text-muted-foreground">
-            Saved on this phone only. They are sent automatically when you’re online.
+            {online ? "They send automatically when the connection allows." : "You’re offline. They send when you’re back online."}
           </p>
         </div>
-        <Button onClick={() => flushPending()} disabled={flushing}>
-          <Send aria-hidden /> {flushing ? "Sending…" : "Send now"}
-        </Button>
+        {total > 1 && online ? (
+          <Button size="sm" variant="outline" onClick={() => flushPending()} disabled={flushing}>
+            <Send aria-hidden /> {flushing ? "Sending…" : "Send all"}
+          </Button>
+        ) : null}
       </div>
-      {!online ? <p className="text-sm font-semibold text-orange-900">You’re offline. These will be sent when your connection returns.</p> : null}
-      {outbox.map((e) => (
-        <QueuedCard key={e.clientId} entry={e} href={hrefFor?.(e.clientId)} />
-      ))}
-      {photos.map((p) => (
-        <PendingPhotoCard key={p.clientId} clientId={p.clientId} name={p.photo.name} error={p.lastError} href={hrefFor?.(p.incidentId)} />
-      ))}
+      <ul className="space-y-2">
+        {outbox.map((e) => (
+          <li key={e.clientId}>
+            <QueuedCard entry={e} href={hrefFor?.(e.clientId)} />
+          </li>
+        ))}
+        {photos.map((p) => (
+          <li key={p.clientId}>
+            <PendingPhotoCard clientId={p.clientId} name={p.photo.name} error={p.lastError} href={hrefFor?.(p.incidentId)} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -154,10 +184,11 @@ export function PendingPhotoCard({ clientId, name, error, href }: { clientId: st
   return (
     <Card className="border-orange-300 p-4">
       <p className="flex items-center gap-2 font-semibold">
-        <Camera className="size-4 text-orange-700" aria-hidden /> Photo not yet sent: {name}
+        <Camera className="size-4 text-orange-700" aria-hidden /> Photo not sent yet
       </p>
       <p className="text-sm text-muted-foreground">
-        The report itself was received. The optional photo is still on this device.{error ? ` Last error: ${error}` : ""}
+        Your report was received; only the photo is still on this phone.{error ? ` ${error}` : ""}
+        <span className="sr-only"> ({name})</span>
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button

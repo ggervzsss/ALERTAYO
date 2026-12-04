@@ -7,7 +7,6 @@ import { ArrowRight, CircleCheckBig, FileClock } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
 import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { isStaff } from "@/lib/domain/permissions";
@@ -58,7 +57,7 @@ export function AdvisoryDetail() {
   const { a, prev, next } = q.data;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader title="Advisory details" backHref="/advisories" backLabel="All advisories" />
+      <PageHeader title="Advisory" backHref={staff ? "/admin/advisories" : "/advisories"} backLabel="Advisories" />
       {next && staff ? (
         <Alert tone="warning">
           <FileClock aria-hidden />
@@ -75,34 +74,35 @@ export function AdvisoryDetail() {
       ) : null}
       <AdvisoryCard advisory={a} headingLevel="h2" />
       {a.changeSummary ? (
-        <Card className="p-4">
-          <h3 className="font-semibold">What changed in this update</h3>
-          <p className="mt-1 text-sm">{a.changeSummary}</p>
+        <p className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-950">
+          <span className="font-semibold">What changed: </span>
+          {a.changeSummary}
           {prev && staff ? (
-            <Link href={`/advisories/${prev.id}`} className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline">
-              View the earlier advisory (original wording)
-            </Link>
+            <>
+              {" "}
+              <Link href={`/advisories/${prev.id}`} className="font-semibold text-primary underline">
+                Earlier wording
+              </Link>
+            </>
           ) : null}
-        </Card>
+        </p>
       ) : null}
-      <Card className="p-4">
-        <h3 className="font-semibold">Recommended actions</h3>
-        {a.recommendedActions.length === 0 ? (
-          <p className="mt-1 text-sm text-muted-foreground">No specific actions listed.</p>
-        ) : (
+      {a.recommendedActions.length > 0 ? (
+        <section aria-labelledby="todo" className="px-1">
+          <h3 id="todo" className="text-base font-bold">
+            What to do
+          </h3>
           <ul className="mt-2 space-y-2">
             {a.recommendedActions.map((r, i) => (
-              <li key={i} className="flex gap-2 text-sm">
+              <li key={i} className="flex gap-2 text-sm leading-relaxed">
                 <CircleCheckBig className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                 {r}
               </li>
             ))}
           </ul>
-        )}
-      </Card>
-      <p className="text-xs text-muted-foreground">
-        Weather forecasts and tropical cyclone bulletins are issued by PAGASA. For life-threatening emergencies, call 911.
-      </p>
+        </section>
+      ) : null}
+      <p className="px-1 text-xs text-muted-foreground">For life-threatening emergencies, call 911.</p>
     </div>
   );
 }
