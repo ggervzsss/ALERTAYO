@@ -1,54 +1,70 @@
 "use client";
 
-import { Megaphone } from "lucide-react";
+import { MapPin, Megaphone } from "lucide-react";
 import { PageHeader, SectionTitle } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
+import { affectsBarangay, currentAdvisoriesFor } from "@/lib/domain/advisories";
+import { barangayName } from "@/lib/domain/constants";
+import { useMarkAdvisoriesSeen } from "./advisory-badge";
 import { AdvisoryCard } from "./advisory-card";
 
+/**
+ * Advisories for residents and response teams: only the current ones. An
+ * advisory that was replaced by an update is outdated and is not listed here
+ * (operations staff still see the full history in the admin console).
+ */
 export function AdvisoriesScreen() {
-  const { backend } = useApp();
+  const { backend, persona } = useApp();
   const q = useLiveQuery(() => backend.listAdvisories(), [backend], ["advisories"]);
-  const current = q.data?.filter((a) => a.status === "active") ?? [];
-  const outdated = q.data?.filter((a) => a.status !== "active") ?? [];
+  const current = currentAdvisoriesFor(q.data ?? [], persona.barangay);
+  const mine = persona.barangay ? current.filter((a) => affectsBarangay(a, persona.barangay)) : current;
+  const others = persona.barangay ? current.filter((a) => !affectsBarangay(a, persona.barangay)) : [];
+  // Opening this page clears the count on the Advisories tab.
+  useMarkAdvisoriesSeen(q.data ? current.map((a) => a.id) : undefined);
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Advisories"
-        description="Advisories for San Pedro, Laguna from City Operations. For national weather bulletins, refer to PAGASA."
+        description="Current advisories for San Pedro, Laguna from City Operations. For national weather bulletins, refer to PAGASA."
       />
       {q.loading ? (
         <LoadingState label="Loading advisories…" />
       ) : q.error ? (
         <ErrorState message={q.error} onRetry={q.reload} />
+      ) : current.length === 0 ? (
+        <EmptyState icon={Megaphone} title="No current advisories" description="You will see new advisories here as soon as they are issued." />
       ) : (
         <div className="space-y-6">
-          <section aria-labelledby="current-adv">
-            <SectionTitle>
-              <span id="current-adv">Current advisories ({current.length})</span>
-            </SectionTitle>
-            {current.length === 0 ? (
-              <EmptyState icon={Megaphone} title="No current advisories" description="You will see new advisories here as soon as they are issued." />
-            ) : (
+          {mine.length > 0 ? (
+            <section aria-labelledby="my-adv">
+              <SectionTitle>
+                <span id="my-adv" className="inline-flex items-center gap-1.5">
+                  {persona.barangay ? (
+                    <>
+                      <MapPin className="size-4 text-primary" aria-hidden /> For {barangayName(persona.barangay)}
+                    </>
+                  ) : (
+                    "Current advisories"
+                  )}
+                </span>
+              </SectionTitle>
               <div className="space-y-3">
-                {current.map((a) => (
+                {mine.map((a) => (
                   <AdvisoryCard key={a.id} advisory={a} href={`/advisories/${a.id}`} />
                 ))}
               </div>
-            )}
-          </section>
-          {outdated.length > 0 ? (
-            <section aria-labelledby="old-adv">
+            </section>
+          ) : null}
+          {others.length > 0 ? (
+            <section aria-labelledby="other-adv">
               <SectionTitle>
-                <span id="old-adv">Outdated — replaced by updates ({outdated.length})</span>
+                <span id="other-adv">Other areas of San Pedro</span>
               </SectionTitle>
-              <p className="mb-2 text-sm text-muted-foreground">
-                Kept for the record with their original wording. Do not act on these; read the newer update instead.
-              </p>
               <div className="space-y-3">
-                {outdated.map((a) => (
+                {others.map((a) => (
                   <AdvisoryCard key={a.id} advisory={a} href={`/advisories/${a.id}`} compact />
                 ))}
               </div>

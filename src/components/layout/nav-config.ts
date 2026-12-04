@@ -25,6 +25,8 @@ export interface NavItem {
   primary?: boolean;
   /** Fuller accessible name, when the short label needs context. */
   ariaLabel?: string;
+  /** Show the count of new advisories on the icon. */
+  badge?: "advisories";
 }
 
 export function isStaffRole(role: Role): boolean {
@@ -37,7 +39,7 @@ export function navForRole(role: Role): NavItem[] {
     case "public":
       return [
         { href: "/", label: "Home", icon: House, exact: true },
-        { href: "/advisories", label: "Advisories", icon: Megaphone },
+        { href: "/advisories", label: "Advisories", icon: Megaphone, badge: "advisories" },
         { href: "/report", label: "Report", icon: Plus, primary: true, ariaLabel: "Report an incident" },
         { href: "/my-reports", label: "My reports", icon: ClipboardList },
         { href: "/map", label: "Map", icon: MapIcon, match: ["/centers"] },
@@ -46,7 +48,7 @@ export function navForRole(role: Role): NavItem[] {
       return [
         { href: "/responder", label: "Assignments", icon: Truck },
         { href: "/map", label: "Map", icon: MapIcon },
-        { href: "/advisories", label: "Advisories", icon: Megaphone },
+        { href: "/advisories", label: "Advisories", icon: Megaphone, badge: "advisories" },
         { href: "/centers", label: "Centers", icon: Tent },
         { href: "/account", label: "Account", icon: UserRound },
       ];

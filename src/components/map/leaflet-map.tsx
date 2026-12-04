@@ -17,6 +17,7 @@ import { barangayName, CATEGORY_LABELS, CENTER_STATUS_LABELS, RESPONSE_LABELS } 
 import type { EvacuationCenter, GeoPoint, Incident, PinnedLocation, PublicIncident } from "@/lib/domain/types";
 import { MAP_CENTER, MAP_ZOOM } from "@/lib/fixtures/geography";
 import { formatManila } from "@/lib/time";
+import { UserLocationLayer } from "./user-location";
 
 export interface LeafletMapProps {
   centers?: EvacuationCenter[];
@@ -30,6 +31,10 @@ export interface LeafletMapProps {
   zoom?: number;
   className?: string;
   onTilesFailed?: () => void;
+  /** Show the person's own live position, with a button to centre on it. */
+  showUserLocation?: boolean;
+  /** Told when the live position starts, or can't be shown (and why). */
+  onUserLocationStatus?: (status: "starting" | "live" | "denied" | "unavailable", message?: string) => void;
   label: string;
 }
 
@@ -138,6 +143,8 @@ export default function LeafletMap({
   zoom = MAP_ZOOM,
   className,
   onTilesFailed,
+  showUserLocation = false,
+  onUserLocationStatus,
   label,
 }: LeafletMapProps) {
   const failures = useRef(0);
@@ -231,6 +238,7 @@ export default function LeafletMap({
         {pin ? <Marker position={[pin.lat, pin.lng]} icon={pinIcon} title="Report location" alt="Report location" /> : null}
         {onPick ? <PickHandler onPick={onPick} /> : null}
         <FollowPin pin={pin} />
+        {showUserLocation ? <UserLocationLayer onStatus={onUserLocationStatus} /> : null}
       </PersistentMapContainer>
     </div>
   );

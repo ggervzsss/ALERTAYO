@@ -10,12 +10,11 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { validateAdvisoryInput } from "@/lib/domain/advisories";
-import { ADVISORY_LEVEL_LABELS, BARANGAYS } from "@/lib/domain/constants";
+import { ADVISORY_LEVEL_LABELS, ALL_AREAS_LABEL, BARANGAYS } from "@/lib/domain/constants";
 import { errorMessage, ValidationError } from "@/lib/domain/errors";
 import type { Advisory, AdvisoryLevel } from "@/lib/domain/types";
 
-const ALL_AREAS = "All barangays";
-const AREA_OPTIONS = [ALL_AREAS, ...BARANGAYS.map((b) => b.name)];
+const AREA_OPTIONS = [ALL_AREAS_LABEL, ...BARANGAYS.map((b) => b.name)];
 
 /** Publish a new advisory, or issue an update/replacement of an existing one. */
 export function AdvisoryFormDialog({

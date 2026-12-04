@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, Trash } from "lucide-react";
+import { Camera, ImagePlus, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { validatePhotoFile } from "@/lib/domain/validation";
 import type { PhotoAttachment } from "@/lib/domain/types";
+import { CameraDialog, canUseLiveCamera } from "./camera-dialog";
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -73,9 +74,12 @@ export function PhotoInput({
   error?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const shownError = localError ?? error;
+  const describedBy = `photo-hint${shownError ? " photo-error" : ""}`;
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -105,7 +109,18 @@ export function PhotoInput({
     } finally {
       setReading(false);
       if (inputRef.current) inputRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
     }
+  }
+
+  /**
+   * Phones and tablets open their own camera app from a file input with
+   * `capture`; laptops ignore `capture`, so they get a live preview instead.
+   */
+  function takePhoto() {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    if (!touch && canUseLiveCamera()) setCameraOpen(true);
+    else cameraRef.current?.click();
   }
 
   return (
@@ -132,17 +147,40 @@ export function PhotoInput({
       ) : (
         <div>
           <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+          <input
             ref={inputRef}
             id="photo-file"
             type="file"
             accept="image/*"
             className="sr-only"
-            aria-describedby={`photo-hint${shownError ? " photo-error" : ""}`}
+            tabIndex={-1}
+            aria-hidden
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
-          <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={reading}>
-            <Camera aria-hidden /> {reading ? "Preparing photo…" : "Take or choose a photo"}
-          </Button>
+          {reading ? (
+            <p className="text-sm font-medium" aria-live="polite">
+              Preparing photo…
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={takePhoto} aria-describedby={describedBy}>
+                <Camera aria-hidden /> Take a photo
+              </Button>
+              <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} aria-describedby={describedBy}>
+                <ImagePlus aria-hidden /> Choose from gallery
+              </Button>
+            </div>
+          )}
+          <CameraDialog open={cameraOpen} onOpenChange={setCameraOpen} onCapture={(f) => void handleFile(f)} />
         </div>
       )}
       {shownError ? (

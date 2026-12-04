@@ -85,6 +85,10 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
+Device location, the live position on the map, the camera preview and voice typing only work in a
+secure context: `localhost` or HTTPS. To try them from a phone on the same Wi-Fi, run
+`npm run dev:https` and open `https://<laptop-ip>:3000` (accept the self-signed certificate warning).
+
 The service worker only registers in production builds (`npm run build && npm start`).
 
 ## Database and backend

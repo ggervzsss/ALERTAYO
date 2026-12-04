@@ -22,6 +22,7 @@ export const CATEGORY_LABELS: Record<IncidentCategory, string> = {
   blocked_road: "Blocked road",
   damaged_infrastructure: "Damaged infrastructure",
   assistance_request: "Request for assistance",
+  other: "Other",
 };
 
 export const CATEGORY_HINTS: Record<IncidentCategory, string> = {
@@ -29,6 +30,7 @@ export const CATEGORY_HINTS: Record<IncidentCategory, string> = {
   blocked_road: "Fallen trees, debris, or vehicles blocking a road.",
   damaged_infrastructure: "Damaged bridges, posts, drainage, or public structures.",
   assistance_request: "You or others nearby need help (rescue, transport, supplies).",
+  other: "Not on the list? Choose this and describe it in the next step.",
 };
 
 export const CATEGORIES = Object.keys(CATEGORY_LABELS) as IncidentCategory[];
@@ -90,6 +92,9 @@ export const HOTLINES: { label: string; number: string; tel: string }[] = [
   { label: "National Emergency Hotline", number: "911", tel: "911" },
   { label: "Philippine Red Cross", number: "143", tel: "143" },
 ];
+
+/** The "affected areas" choice that covers every barangay. */
+export const ALL_AREAS_LABEL = "All barangays";
 
 export const TAGLINE = "Alerto tayo. Aksyon tayo.";
 

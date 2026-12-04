@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { ArrowRight, CircleCheckBig, FileClock } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
@@ -9,25 +10,39 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
+import { isStaff } from "@/lib/domain/permissions";
 import { formatManila } from "@/lib/time";
 import { AdvisoryCard } from "./advisory-card";
 
 export function AdvisoryDetail() {
   const { id } = useParams<{ id: string }>();
-  const { backend } = useApp();
+  const router = useRouter();
+  const { backend, persona } = useApp();
+  // Operations staff keep the full history; everyone else only sees the current wording.
+  const staff = isStaff(persona);
   const q = useLiveQuery(
     async () => {
-      const a = await backend.getAdvisory(id);
+      let a = await backend.getAdvisory(id);
       if (!a) return null;
+      // An outdated advisory opened from an old link: follow the updates to the current one.
+      for (let hops = 0; !staff && a.supersededById && hops < 20; hops++) {
+        const newer: Awaited<ReturnType<typeof backend.getAdvisory>> = await backend.getAdvisory(a.supersededById);
+        if (!newer) break;
+        a = newer;
+      }
       const [prev, next] = await Promise.all([
         a.supersedesId ? backend.getAdvisory(a.supersedesId) : null,
         a.supersededById ? backend.getAdvisory(a.supersededById) : null,
       ]);
       return { a, prev, next };
     },
-    [backend, id],
+    [backend, id, staff],
     ["advisories"],
   );
+  const currentId = q.data?.a.id;
+  useEffect(() => {
+    if (currentId && currentId !== id) router.replace(`/advisories/${currentId}`);
+  }, [currentId, id, router]);
 
   if (q.loading) return <LoadingState label="Loading advisory…" />;
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
@@ -44,7 +59,7 @@ export function AdvisoryDetail() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title="Advisory details" backHref="/advisories" backLabel="All advisories" />
-      {next ? (
+      {next && staff ? (
         <Alert tone="warning">
           <FileClock aria-hidden />
           <AlertTitle>This advisory is outdated</AlertTitle>
@@ -63,7 +78,7 @@ export function AdvisoryDetail() {
         <Card className="p-4">
           <h3 className="font-semibold">What changed in this update</h3>
           <p className="mt-1 text-sm">{a.changeSummary}</p>
-          {prev ? (
+          {prev && staff ? (
             <Link href={`/advisories/${prev.id}`} className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline">
               View the earlier advisory (original wording)
             </Link>

@@ -1,14 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { BookOpen, ChevronRight, HardDrive, Send, WifiOff } from "lucide-react";
-import { AdvisoryCard } from "@/components/advisories/advisory-card";
-import { SectionTitle } from "@/components/common/page-header";
-import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { HardDrive, Send, WifiOff } from "lucide-react";
+import { EmergencyHotlines, GuideGrid } from "@/components/prepare/prepare-ui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useApp } from "@/components/providers/app-provider";
-import { useLiveQuery } from "@/hooks/use-live-query";
 import { barangayName, TAGLINE } from "@/lib/domain/constants";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +33,7 @@ function DeviceStatusCard() {
 }
 
 export function ResidentHome() {
-  const { backend, persona } = useApp();
-  const advisories = useLiveQuery(() => backend.listAdvisories(), [backend], ["advisories"]);
-  const current = advisories.data?.filter((a) => a.status === "active") ?? [];
-  const outdatedCount = advisories.data?.filter((a) => a.status !== "active").length ?? 0;
+  const { persona } = useApp();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -56,51 +49,15 @@ export function ResidentHome() {
         <DeviceStatusCard />
       </section>
 
-      <section aria-labelledby="home-adv">
-        <SectionTitle
-          action={
-            <Link href="/advisories" className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">
-              All advisories <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          }
-        >
-          <span id="home-adv">Latest advisories</span>
-        </SectionTitle>
-        {advisories.loading ? (
-          <LoadingState rows={2} label="Loading advisories…" />
-        ) : advisories.error ? (
-          <ErrorState message={advisories.error} onRetry={advisories.reload} />
-        ) : current.length === 0 ? (
-          <EmptyState title="No current advisories" description="New advisories from City Operations will appear here." />
-        ) : (
-          <div className="space-y-3">
-            {current.slice(0, 2).map((a) => (
-              <AdvisoryCard key={a.id} advisory={a} href={`/advisories/${a.id}`} compact />
-            ))}
-            {outdatedCount > 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {outdatedCount} older advisor{outdatedCount === 1 ? "y has" : "ies have"} been replaced and{" "}
-                {outdatedCount === 1 ? "is" : "are"} marked outdated.{" "}
-                <Link href="/advisories" className="font-semibold text-primary underline">
-                  See history
-                </Link>
-              </p>
-            ) : null}
-          </div>
-        )}
-      </section>
+      <EmergencyHotlines />
 
-      <Link
-        href="/prepare"
-        className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 shadow-sm hover:bg-accent"
-      >
-        <BookOpen className="size-6 text-primary" aria-hidden />
-        <span className="flex-1">
-          <span className="block font-semibold">Preparedness information</span>
-          <span className="block text-sm text-muted-foreground">Go-bag checklist and what to do before, during and after a typhoon</span>
-        </span>
-        <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
-      </Link>
+      <section aria-labelledby="be-prepared">
+        <h2 id="be-prepared" className="text-base font-bold sm:text-lg">
+          Be prepared
+        </h2>
+        <p className="mb-2 text-sm text-muted-foreground">Tap a guide to see what to do.</p>
+        <GuideGrid />
+      </section>
     </div>
   );
 }

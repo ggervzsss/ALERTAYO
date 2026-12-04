@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { Map as MapIcon, Tent } from "lucide-react";
+import { Tent } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
-import { Button } from "@/components/ui/button";
 import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { CenterCard } from "./center-card";
@@ -17,13 +15,8 @@ export function CentersScreen() {
       <PageHeader
         title="Evacuation centers"
         description="Status, available spaces and supplies at evacuation centers in San Pedro. Updated by barangay and city operations."
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/map">
-              <MapIcon aria-hidden /> View on map
-            </Link>
-          </Button>
-        }
+        backHref="/map"
+        backLabel="Back to map"
       />
       {q.loading ? (
         <LoadingState label="Loading centers…" />

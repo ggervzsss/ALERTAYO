@@ -73,13 +73,6 @@ export function MyReportsScreen() {
       <PageHeader
         title="My reports"
         description="Reports you sent from your account, with their latest status."
-        actions={
-          <Button asChild>
-            <Link href="/report">
-              <FilePlus2 aria-hidden /> New report
-            </Link>
-          </Button>
-        }
       />
       <RoleGate roles={["resident"]}>
         <div className="space-y-6">

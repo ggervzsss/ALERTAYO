@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CircleCheckBig,
+  CircleEllipsis,
   Construction,
   Droplets,
   HandHelping,
@@ -30,7 +31,7 @@ import { AppMap } from "@/components/map/app-map";
 import { BARANGAYS, barangayName, CATEGORIES, CATEGORY_HINTS, CATEGORY_LABELS } from "@/lib/domain/constants";
 import { errorMessage } from "@/lib/domain/errors";
 import { RECEIPT_DISCLAIMER, RESIDENT_MESSAGES } from "@/lib/domain/resident-wording";
-import type { IncidentCategory, ReportInput } from "@/lib/domain/types";
+import type { IncidentCategory, PinnedLocation, ReportInput } from "@/lib/domain/types";
 import {
   EMPTY_REPORT_INPUT,
   errorsForStep,
@@ -41,8 +42,10 @@ import {
   type FieldErrors,
 } from "@/lib/domain/validation";
 import type { DeliveryOutcome } from "@/lib/data/outbox";
+import { reverseGeocode } from "@/lib/geo/reverse-geocode";
 import { cn } from "@/lib/utils";
 import { DeviceLocationButton } from "./device-location";
+import { DictationButton } from "./dictation";
 import { PhotoInput } from "./photo-input";
 
 const CATEGORY_ICONS: Record<IncidentCategory, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
@@ -50,6 +53,7 @@ const CATEGORY_ICONS: Record<IncidentCategory, React.ComponentType<{ className?:
   blocked_road: TrafficCone,
   damaged_infrastructure: Construction,
   assistance_request: HandHelping,
+  other: CircleEllipsis,
 };
 
 type Result =
@@ -131,6 +135,66 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
       return next;
     });
   }
+
+  function clearErrors(...fields: (keyof FieldErrors)[]) {
+    setErrors((cur) => {
+      const next = { ...cur };
+      for (const f of fields) delete next[f];
+      return next;
+    });
+  }
+
+  /** Appends a dictated phrase to the description. */
+  function appendDescription(text: string) {
+    dirty.current = true;
+    setInput((cur) => {
+      const sep = cur.description && !/\s$/.test(cur.description) ? " " : "";
+      const phrase = cur.description ? text : text.charAt(0).toUpperCase() + text.slice(1);
+      return { ...cur, description: (cur.description + sep + phrase).slice(0, LIMITS.descriptionMax) };
+    });
+    clearErrors("description");
+  }
+
+  // Filling in the address from a pin.
+  const [place, setPlace] = useState<"idle" | "looking" | "found" | "none" | "outside">("idle");
+  const lookup = useRef<AbortController | null>(null);
+  /** The last location text we filled in, so a later pin may replace it but never the person's own words. */
+  const autoLocation = useRef<string | null>(null);
+
+  function setPin(pin: PinnedLocation) {
+    update({ pin });
+    setShowMap(true);
+    lookup.current?.abort();
+    const ctrl = new AbortController();
+    lookup.current = ctrl;
+    setPlace("looking");
+    reverseGeocode(pin, ctrl.signal)
+      .then((guess) => {
+        if (ctrl.signal.aborted) return;
+        if (!guess.inSanPedro) {
+          setPlace("outside");
+          return;
+        }
+        dirty.current = true;
+        setInput((cur) => {
+          const next = { ...cur };
+          const canReplaceText = !cur.locationText.trim() || cur.locationText === autoLocation.current;
+          if (guess.label && canReplaceText) {
+            next.locationText = guess.label;
+            autoLocation.current = guess.label;
+          }
+          if (guess.barangay && !lockedBarangay) next.barangay = guess.barangay;
+          return next;
+        });
+        clearErrors("locationText", "barangay");
+        setPlace(guess.label || guess.barangay ? "found" : "none");
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setPlace("none");
+      });
+  }
+
+  useEffect(() => () => lookup.current?.abort(), []);
 
   function goTo(n: number) {
     dirty.current = true;
@@ -330,7 +394,11 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
             <Field
               label="What is happening?"
               required
-              hint="Describe what you see: how deep the water is, what is blocked or damaged, who needs help."
+              hint={
+                input.category === "other"
+                  ? "Start with what kind of incident it is (for example a fire, landslide or fallen tree), then describe what you see. You can type or tap Speak."
+                  : "Describe what you see: how deep the water is, what is blocked or damaged, who needs help. You can type or tap Speak."
+              }
               error={errors.description}
             >
               {(p) => (
@@ -342,9 +410,12 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                     maxLength={LIMITS.descriptionMax}
                     onChange={(e) => update({ description: e.target.value })}
                   />
-                  <p className="text-right text-xs text-muted-foreground">
-                    {input.description.length}/{LIMITS.descriptionMax}
-                  </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <DictationButton onText={appendDescription} />
+                    <p className="ml-auto text-xs text-muted-foreground">
+                      {input.description.length}/{LIMITS.descriptionMax}
+                    </p>
+                  </div>
                 </>
               )}
             </Field>
@@ -398,12 +469,24 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
               ) : (
                 <p className="text-sm text-muted-foreground">No pin. The location text above is enough.</p>
               )}
+              {input.pin ? (
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  {place === "looking"
+                    ? "Finding the address…"
+                    : place === "found"
+                      ? "Barangay and location filled in from the pin. Edit them if they are not right."
+                      : place === "outside"
+                        ? "This pin looks to be outside San Pedro. Check the location."
+                        : place === "none"
+                          ? "We couldn't find the address for this pin. Enter the location in words above."
+                          : null}
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 <DeviceLocationButton
                   onLocated={(pin) => {
-                    update({ pin });
-                    setShowMap(true);
-                    toast.success("Device location added. Check that the pin looks right.");
+                    setPin(pin);
+                    toast.success("Your location is pinned on the map. Check that the pin looks right.");
                   }}
                 />
                 <Button type="button" variant="outline" onClick={() => setShowMap((v) => !v)} aria-expanded={showMap}>
@@ -422,7 +505,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                       className="h-64 w-full"
                       label="Map for placing a report pin"
                       pin={input.pin}
-                      onPick={(p) => update({ pin: { ...p, source: "map" } })}
+                      onPick={(p) => setPin({ ...p, source: "map" })}
                       onTilesFailed={() => setMapFailed(true)}
                     />
                   </div>

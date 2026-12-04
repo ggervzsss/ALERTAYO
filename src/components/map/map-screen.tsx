@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from "@/components/common/states";
 import { useApp } from "@/components/providers/app-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useLiveQuery } from "@/hooks/use-live-query";
-import { isOperations } from "@/lib/domain/permissions";
+import { isOperations, isStaff } from "@/lib/domain/permissions";
 import { AppMap } from "./app-map";
 
 const EC_BADGE = <span className="rounded bg-[#1747c5] px-1 text-[10px] font-bold text-white ring-1 ring-white">EC</span>;
@@ -16,9 +16,10 @@ const area = (color: string) => <span className="size-4 rounded-full border" sty
 const dot = (color: string) => <span className="size-3.5 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgba(0,0,0,.25)]" style={{ backgroundColor: color }} />;
 
 /** What each map marker means; matches the markers drawn in leaflet-map.tsx. */
-function MapLegend({ ops }: { ops: boolean }) {
+function MapLegend({ ops, showMe }: { ops: boolean; showMe: boolean }) {
   const items: { swatch: React.ReactNode; label: string }[] = [
     { swatch: EC_BADGE, label: "Evacuation center" },
+    ...(showMe ? [{ swatch: dot("#2563eb"), label: "You are here (live)" }] : []),
     ...(ops
       ? [
           { swatch: dot("#b91c1c"), label: "Urgent incident" },
@@ -53,6 +54,9 @@ export function MapScreen() {
   const { backend, persona, hydrated } = useApp();
   const ops = hydrated && isOperations(persona);
   const [tilesFailed, setTilesFailed] = useState(false);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
+  // Desk staff work from a fixed office; everyone else sees where they are.
+  const showMe = hydrated && !isStaff(persona);
 
   const q = useLiveQuery(
     async () => {
@@ -100,8 +104,15 @@ export function MapScreen() {
             staffIncidents={ops ? q.data!.staffIncidents : []}
             incidentHref={ops ? (i) => (persona.role === "responder" ? `/responder/incidents/${i.id}` : `/admin/incidents/${i.id}`) : undefined}
             onTilesFailed={() => setTilesFailed(true)}
+            showUserLocation={showMe}
+            onUserLocationStatus={(s, message) => setLocationNote(s === "denied" || s === "unavailable" ? (message ?? null) : null)}
           />
-          <MapLegend ops={ops} />
+          {locationNote ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {locationNote}
+            </p>
+          ) : null}
+          <MapLegend ops={ops} showMe={showMe} />
           {persona.role === "resident" ? (
             <Link
               href="/centers"

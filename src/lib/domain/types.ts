@@ -32,7 +32,8 @@ export type IncidentCategory =
   | "flooding"
   | "blocked_road"
   | "damaged_infrastructure"
-  | "assistance_request";
+  | "assistance_request"
+  | "other";
 
 /** Where a report is in getting from the device to the server. */
 export type DeliveryState =

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { BookOpen, ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
@@ -12,11 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { barangayName, BARANGAYS, HOTLINES, ROLE_LABELS } from "@/lib/domain/constants";
+import { barangayName, BARANGAYS, ROLE_LABELS } from "@/lib/domain/constants";
 import { errorMessage, ValidationError } from "@/lib/domain/errors";
 import { PasswordInput } from "./password-input";
 
 function ProfileForm() {
+  const router = useRouter();
   const { persona, backend, setProfile, online } = useApp();
   const isResident = persona.role === "resident";
   // City operations (the administrator) is the only account without a required mobile number.
@@ -44,6 +46,7 @@ function ProfileForm() {
       });
       setProfile(p);
       toast.success("Profile saved.");
+      router.push("/account");
     } catch (err) {
       if (err instanceof ValidationError) setErrors(err.fieldErrors);
       toast.error(errorMessage(err));
@@ -82,6 +85,7 @@ function ProfileForm() {
 }
 
 function PasswordForm() {
+  const router = useRouter();
   const { backend, online } = useApp();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -99,6 +103,7 @@ function PasswordForm() {
       setPassword("");
       setConfirm("");
       toast.success("Password changed.");
+      router.push("/account");
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -114,9 +119,10 @@ function PasswordForm() {
       <Field label="Confirm new password">
         {(p) => <PasswordInput {...p} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
       </Field>
-      <Button type="submit" variant="outline" disabled={busy || !online}>
+      <Button type="submit" disabled={busy || !online}>
         <KeyRound aria-hidden /> {busy ? "Changing…" : "Change password"}
       </Button>
+      {!online ? <p className="text-sm text-muted-foreground">Connect to the internet to change your password.</p> : null}
     </form>
   );
 }
@@ -147,6 +153,37 @@ function InstallCard() {
   );
 }
 
+function Initials({ name }: { name: string }) {
+  return (
+    <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
+      {name
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()}
+    </span>
+  );
+}
+
+function LinkList({ items }: { items: { href: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }> }[] }) {
+  return (
+    <Card className="divide-y p-0">
+      {items.map(({ href, label, hint, icon: Icon }) => (
+        <Link key={href} href={href} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-accent">
+          <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{label}</span>
+            {hint ? <span className="block truncate text-sm text-muted-foreground">{hint}</span> : null}
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      ))}
+    </Card>
+  );
+}
+
 export function AccountScreen() {
   const { persona, signOut } = useApp();
   const staff = persona.role === "barangay" || persona.role === "city";
@@ -156,36 +193,37 @@ export function AccountScreen() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="My account" />
 
-      <Card className="flex items-center gap-4 p-4">
-        <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
-          {persona.name
-            .split(/\s+/)
-            .filter(Boolean)
-            .map((w) => w[0])
-            .slice(0, 2)
-            .join("")
-            .toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-lg font-bold">{persona.name}</p>
-          <p className="truncate text-sm text-muted-foreground">{persona.email}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-primary">
-              <ShieldCheck className="size-3.5" aria-hidden /> {ROLE_LABELS[persona.role]}
-            </span>
-            {persona.title && persona.title !== ROLE_LABELS[persona.role] ? (
-              <span className="text-muted-foreground">{persona.title}</span>
-            ) : null}
-            {persona.barangay ? <span className="text-muted-foreground">· {barangayName(persona.barangay)}</span> : null}
-          </p>
+      <Card className="space-y-3 p-4">
+        <div className="flex items-center gap-4">
+          <Initials name={persona.name} />
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold">{persona.name}</p>
+            <p className="truncate text-sm text-muted-foreground">{persona.email}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-primary">
+                <ShieldCheck className="size-3.5" aria-hidden /> {ROLE_LABELS[persona.role]}
+              </span>
+              {persona.title && persona.title !== ROLE_LABELS[persona.role] ? (
+                <span className="text-muted-foreground">{persona.title}</span>
+              ) : null}
+              {persona.barangay ? <span className="text-muted-foreground">· {barangayName(persona.barangay)}</span> : null}
+            </p>
+          </div>
         </div>
+        <p className="flex items-center gap-2 border-t pt-3 text-sm">
+          <Phone className="size-4 text-muted-foreground" aria-hidden />
+          {persona.phone ? persona.phone : <span className="text-muted-foreground">No mobile number yet</span>}
+        </p>
       </Card>
 
       <section>
-        <SectionTitle>Profile</SectionTitle>
-        <Card className="p-4">
-          <ProfileForm />
-        </Card>
+        <SectionTitle>Settings</SectionTitle>
+        <LinkList
+          items={[
+            { href: "/account/profile", label: "Edit profile", hint: "Name, mobile number and barangay", icon: UserRoundPen },
+            { href: "/account/security", label: "Password and security", hint: "Change your password", icon: KeyRound },
+          ]}
+        />
       </section>
 
       {!staff ? <InstallCard /> : null}
@@ -193,46 +231,14 @@ export function AccountScreen() {
       {persona.role === "resident" ? (
         <section>
           <SectionTitle>More</SectionTitle>
-          <Card className="divide-y p-0">
-            {[
+          <LinkList
+            items={[
               { href: "/prepare", label: "Preparedness guide", icon: BookOpen },
               { href: "/privacy", label: "Privacy notice", icon: ShieldCheck },
-            ].map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} className="flex min-h-12 items-center gap-3 px-4 hover:bg-accent">
-                <Icon className="size-5 text-primary" aria-hidden />
-                <span className="flex-1 font-medium">{label}</span>
-                <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-              </Link>
-            ))}
-          </Card>
+            ]}
+          />
         </section>
       ) : null}
-
-      <section>
-        <SectionTitle>Emergency hotlines</SectionTitle>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {HOTLINES.map((h) => (
-            <a
-              key={h.tel}
-              href={`tel:${h.tel}`}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 text-red-950 hover:bg-red-100"
-            >
-              <Phone className="size-5 text-red-700" aria-hidden />
-              <span>
-                <span className="block text-lg font-bold">{h.number}</span>
-                <span className="block text-xs">{h.label}</span>
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle>Security</SectionTitle>
-        <Card className="p-4">
-          <PasswordForm />
-        </Card>
-      </section>
 
       <Button
         variant="outline"
@@ -245,6 +251,28 @@ export function AccountScreen() {
       >
         <LogOut aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
       </Button>
+    </div>
+  );
+}
+
+export function EditProfileScreen() {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Edit profile" description="Responders and operations use these details to reach you." backHref="/account" backLabel="My account" />
+      <Card className="p-4">
+        <ProfileForm />
+      </Card>
+    </div>
+  );
+}
+
+export function SecurityScreen() {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Password and security" description="Choose a new password for signing in to ALERTAYO." backHref="/account" backLabel="My account" />
+      <Card className="p-4">
+        <PasswordForm />
+      </Card>
     </div>
   );
 }

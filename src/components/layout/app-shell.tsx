@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { LogOut, Phone, UserRound } from "lucide-react";
+import { AdvisoryCountBadge } from "@/components/advisories/advisory-badge";
 import { useApp } from "@/components/providers/app-provider";
 import { Button } from "@/components/ui/button";
 import { barangayName, ROLE_LABELS, TAGLINE } from "@/lib/domain/constants";
@@ -87,7 +88,10 @@ function NavLinks({ items, pathname, variant }: { items: NavItem[]; pathname: st
                   "min-h-10 gap-3 rounded-md px-3 text-sm text-blue-50 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:text-primary",
               )}
             >
-              <Icon className={variant === "bottom" ? "size-5" : "size-4"} aria-hidden />
+              <span className="relative inline-flex">
+                <Icon className={variant === "bottom" ? "size-5" : "size-4"} aria-hidden />
+                {item.badge === "advisories" ? <AdvisoryCountBadge /> : null}
+              </span>
               <span className={cn("truncate", variant === "bottom" && "max-w-full text-center")}>{item.label}</span>
             </Link>
           </li>
