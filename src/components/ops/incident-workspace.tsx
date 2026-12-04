@@ -416,7 +416,7 @@ function NoteForm({ incident }: { incident: Incident }) {
                 name={`note-vis-${incident.id}`}
                 checked={visibility === o.v}
                 onChange={() => setVisibility(o.v)}
-                className="size-4 accent-[var(--primary)]"
+                className="size-4 accent-(--primary)"
               />
               {o.label}
             </label>

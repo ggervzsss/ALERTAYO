@@ -104,7 +104,7 @@ function Inbox_() {
       <div className="grid gap-4 xl:grid-cols-[17rem_minmax(0,1fr)] xl:items-start xl:gap-6">
         <section
           aria-labelledby="filters-title"
-          className="space-y-3 rounded-xl border bg-card p-3 sm:p-4 xl:sticky xl:top-[4.5rem] xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto"
+          className="space-y-3 rounded-xl border bg-card p-3 sm:p-4 xl:sticky xl:top-18 xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto"
         >
           <h2 id="filters-title" className="hidden text-sm font-semibold xl:block">
             Filters
@@ -258,7 +258,7 @@ function FilterSelect({
 export function OpsDashboard() {
   const { persona, hydrated } = useApp();
   return (
-    <div className="mx-auto max-w-[96rem]">
+    <div className="mx-auto max-w-384">
       <PageHeader
         title="Incident dashboard"
         description={

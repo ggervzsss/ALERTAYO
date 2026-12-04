@@ -285,7 +285,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                 return (
                   <label
                     key={c}
-                    className="flex min-h-16 cursor-pointer items-start gap-3 rounded-lg border-2 p-3 has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
+                    className="flex min-h-16 cursor-pointer items-start gap-3 rounded-lg border-2 p-3 has-checked:border-primary has-checked:bg-blue-50 has-focus-visible:outline-3 has-focus-visible:outline-ring"
                   >
                     <input
                       type="radio"
@@ -293,7 +293,7 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                       value={c}
                       checked={input.category === c}
                       onChange={() => update({ category: c })}
-                      className="mt-1 size-4 accent-[var(--primary)]"
+                      className="mt-1 size-4 accent-(--primary)"
                     />
                     <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                     <span>
@@ -446,14 +446,14 @@ export function ReportForm({ mode }: { mode: "resident" | "desk" }) {
                 ].map((o) => (
                   <label
                     key={String(o.v)}
-                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 p-3 font-semibold has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
+                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 p-3 font-semibold has-checked:border-primary has-checked:bg-blue-50 has-focus-visible:outline-3 has-focus-visible:outline-ring"
                   >
                     <input
                       type="radio"
                       name="needs-assistance"
                       checked={input.needsAssistance === o.v}
                       onChange={() => update({ needsAssistance: o.v })}
-                      className="size-4 accent-[var(--primary)]"
+                      className="size-4 accent-(--primary)"
                     />
                     {o.label}
                   </label>
@@ -574,7 +574,7 @@ function ReviewSummary({ input, mode, onEdit }: { input: ReportInput; mode: "res
           <div key={r.label} className="flex items-start gap-3 p-3">
             <div className="min-w-0 flex-1">
               <dt className="text-xs font-semibold text-muted-foreground">{r.label}</dt>
-              <dd className="mt-0.5 text-sm break-words whitespace-pre-wrap">{r.value}</dd>
+              <dd className="mt-0.5 text-sm wrap-break-word whitespace-pre-wrap">{r.value}</dd>
             </div>
             <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(r.step)}>
               <Pencil aria-hidden /> Edit<span className="sr-only"> {r.label}</span>

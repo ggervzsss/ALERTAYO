@@ -43,7 +43,7 @@ export function Timeline({ events, audience }: { events: IncidentEvent[]; audien
           <li key={e.id} className="relative">
             <span
               className={cn(
-                "absolute top-0 -left-[33px] flex size-7 items-center justify-center rounded-full border-2 bg-card",
+                "absolute top-0 -left-8.25 flex size-7 items-center justify-center rounded-full border-2 bg-card",
                 e.type === "resolved" ? "border-[#0b1f3a]" : internal ? "border-slate-400" : "border-primary",
               )}
             >

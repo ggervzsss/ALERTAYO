@@ -6,7 +6,7 @@ import { EMERGENCY_NOTICE, TAGLINE } from "@/lib/domain/constants";
 /** Full-screen frame for the sign-in and sign-up pages. */
 export function AuthFrame({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-primary from-0% via-primary via-[14rem] to-background to-[14rem] pt-[env(safe-area-inset-top)]">
+    <div className="flex min-h-dvh flex-col bg-linear-to-b from-primary from-0% via-primary via-[14rem] to-background to-[14rem] pt-[env(safe-area-inset-top)]">
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-md flex-1 px-4 pt-10 pb-8 outline-none">
         <div className="mb-6 flex items-center gap-3 text-white">
           <LogoMark className="size-14 drop-shadow-md" />

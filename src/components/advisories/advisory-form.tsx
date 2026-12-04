@@ -107,7 +107,7 @@ export function AdvisoryFormDialog({
                     type="checkbox"
                     checked={areas.includes(a)}
                     onChange={(e) => setAreas((cur) => (e.target.checked ? [...cur, a] : cur.filter((x) => x !== a)))}
-                    className="size-4 accent-[var(--primary)]"
+                    className="size-4 accent-(--primary)"
                   />
                   {a}
                 </label>

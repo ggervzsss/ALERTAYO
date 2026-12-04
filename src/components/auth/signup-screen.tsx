@@ -117,7 +117,7 @@ export function SignupScreen() {
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
+              className="mt-0.5 size-5 shrink-0 accent-(--primary)"
               aria-invalid={errors.consent ? true : undefined}
             />
             <span>

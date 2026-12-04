@@ -129,7 +129,7 @@ function MobileLayout({ pathname, children }: { pathname: string; children: Reac
   const items = navForRole(persona.role);
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-card/85">
+      <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-card/85">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
           <Link href={homeForRole(persona.role)} className="mr-auto flex items-center gap-2 rounded-md">
             <LogoMark className="size-9" />
@@ -217,7 +217,7 @@ function StaffLayout({ pathname, children }: { pathname: string; children: React
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-card/85">
+        <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-card/85">
           <div className="flex items-center gap-2 px-4 py-2 lg:px-6">
             <Link href="/admin" className="mr-auto flex items-center gap-2 lg:hidden">
               <LogoMark className="size-9" />

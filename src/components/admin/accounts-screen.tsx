@@ -186,7 +186,7 @@ function Accounts() {
         <ErrorState message={q.error} onRetry={q.reload} />
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[44rem] text-sm">
+          <table className="w-full min-w-176 text-sm">
             <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2 font-semibold">Name</th>
