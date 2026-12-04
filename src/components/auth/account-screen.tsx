@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone, UserRoundPen } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
@@ -233,7 +233,6 @@ export function AccountScreen() {
           <SectionTitle>More</SectionTitle>
           <LinkList
             items={[
-              { href: "/prepare", label: "Preparedness guide", icon: BookOpen },
               { href: "/privacy", label: "Privacy notice", icon: ShieldCheck },
             ]}
           />

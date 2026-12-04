@@ -12,12 +12,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createLeafletContext, LeafletContext, type LeafletContextInterface } from "@react-leaflet/core";
 import { Circle, CircleMarker, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { availableSpaces } from "@/lib/domain/centers";
-import { barangayName, CATEGORY_LABELS, CENTER_STATUS_LABELS, RESPONSE_LABELS } from "@/lib/domain/constants";
+import { centerSummary } from "@/lib/domain/centers";
+import { barangayName, CATEGORY_LABELS, RESPONSE_LABELS } from "@/lib/domain/constants";
 import type { EvacuationCenter, GeoPoint, Incident, PinnedLocation, PublicIncident } from "@/lib/domain/types";
 import { MAP_CENTER, MAP_ZOOM } from "@/lib/fixtures/geography";
 import { formatManila } from "@/lib/time";
 import { UserLocationLayer } from "./user-location";
+
+/** "Open, 42 spaces left": the same status line as the centers list. */
+function centerPopupStatus(c: EvacuationCenter): string {
+  const s = centerSummary(c);
+  return s.detail ? `${s.label}, ${s.detail.charAt(0).toLowerCase()}${s.detail.slice(1)}` : s.label;
+}
 
 export interface LeafletMapProps {
   centers?: EvacuationCenter[];
@@ -226,7 +232,7 @@ export default function LeafletMap({
             <Popup>
               <strong>{c.name}</strong>
               <br />
-              {CENTER_STATUS_LABELS[c.status]} · {availableSpaces(c)} of {c.capacity} spaces available
+              {centerPopupStatus(c)}
               <br />
               Updated {formatManila(c.updatedAt)}
               <br />

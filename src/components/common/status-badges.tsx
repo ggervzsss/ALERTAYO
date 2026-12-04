@@ -6,25 +6,19 @@ import {
   Eye,
   Headset,
   Minus,
-  OctagonExclamationPoint,
   ShieldExclamationPoint,
   Siren,
   Smartphone,
   Truck,
   UserCheck,
-  Users,
 } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import {
-  CENTER_STATUS_LABELS,
   PRIORITY_LABELS,
   RESPONSE_LABELS,
   VERIFICATION_LABELS,
 } from "@/lib/domain/constants";
-import { capacityLevel } from "@/lib/domain/centers";
 import type {
-  CenterStatus,
-  EvacuationCenter,
   Priority,
   ReportSource,
   ResponseState,
@@ -53,13 +47,6 @@ const PRIORITY: Record<Priority, Spec> = {
   urgent: { tone: "redSolid", icon: Siren },
 };
 
-const CENTER: Record<CenterStatus, Spec> = {
-  open: { tone: "blue", icon: CircleCheckBig },
-  full: { tone: "red", icon: OctagonExclamationPoint },
-  standby: { tone: "yellow", icon: CircleDot },
-  closed: { tone: "neutral", icon: Minus },
-};
-
 function Status({ spec, label, prefix, spin }: { spec: Spec; label: string; prefix?: string; spin?: boolean }) {
   const Icon = spec.icon;
   return (
@@ -82,17 +69,6 @@ export function ResponseBadge({ value }: { value: ResponseState }) {
 export function PriorityBadge({ value, hideUnassessed }: { value: Priority; hideUnassessed?: boolean }) {
   if (hideUnassessed && value === "unassessed") return null;
   return <Status spec={PRIORITY[value]} label={value === "unassessed" ? "Priority not assessed" : PRIORITY_LABELS[value]} prefix="Priority" />;
-}
-
-export function CenterStatusBadge({ value }: { value: CenterStatus }) {
-  return <Status spec={CENTER[value]} label={CENTER_STATUS_LABELS[value]} prefix="Status" />;
-}
-
-export function CapacityBadge({ center }: { center: Pick<EvacuationCenter, "capacity" | "occupancy"> }) {
-  const level = capacityLevel(center);
-  if (level === "full") return <Status spec={{ tone: "redSolid", icon: Users }} label="No spaces left" />;
-  if (level === "nearly_full") return <Status spec={{ tone: "orange", icon: Users }} label="Nearly full" />;
-  return <Status spec={{ tone: "blue", icon: Users }} label="Spaces available" />;
 }
 
 export function SourceBadge({ source }: { source: ReportSource }) {

@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   ClipboardList,
   Headset,
   House,
@@ -70,7 +69,6 @@ export function navForRole(role: Role): NavItem[] {
 /** Secondary links shown in menus. */
 export const RESIDENT_MORE: NavItem[] = [
   { href: "/centers", label: "Evacuation centers", icon: Tent },
-  { href: "/prepare", label: "Preparedness guide", icon: BookOpen },
   { href: "/account", label: "My account", icon: UserRound },
 ];
 
