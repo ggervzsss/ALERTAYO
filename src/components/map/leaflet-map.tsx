@@ -8,9 +8,10 @@
  */
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { createLeafletContext, LeafletContext, type LeafletContextInterface } from "@react-leaflet/core";
+import { Circle, CircleMarker, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { availableSpaces } from "@/lib/domain/centers";
 import { barangayName, CATEGORY_LABELS, CENTER_STATUS_LABELS, RESPONSE_LABELS } from "@/lib/domain/constants";
 import type { EvacuationCenter, GeoPoint, Incident, PinnedLocation, PublicIncident } from "@/lib/domain/types";
@@ -45,6 +46,62 @@ const pinIcon = L.divIcon({
   iconSize: [26, 26],
   iconAnchor: [13, 26],
 });
+
+/**
+ * Stand-in for react-leaflet's MapContainer that survives being hidden.
+ *
+ * With Cache Components, Next.js keeps pages you navigate away from inside a
+ * hidden React <Activity> instead of unmounting them. Their effects are cleaned
+ * up while hidden and re-run when you come back. react-leaflet's MapContainer
+ * calls map.remove() in that cleanup but keeps the destroyed map, so on return
+ * every layer is re-added to a dead map and Leaflet throws. Here the map is
+ * only destroyed once its element has actually left the document (a real
+ * unmount); while the page is hidden it stays alive, and the layers simply
+ * detach and re-attach.
+ */
+function PersistentMapContainer({
+  center,
+  zoom,
+  className,
+  children,
+}: {
+  center: L.LatLngExpression;
+  zoom: number;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const [context, setContext] = useState<LeafletContextInterface | null>(null);
+  const initial = useRef({ center, zoom });
+  const mapRef = useRef<L.Map | null>(null);
+
+  // Refs detach and re-attach as the page is hidden and shown; keep one map.
+  const containerRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node || mapRef.current) return;
+    const map = L.map(node, { scrollWheelZoom: false }).setView(initial.current.center, initial.current.zoom);
+    mapRef.current = map;
+    setContext(createLeafletContext(map));
+  }, []);
+
+  useEffect(() => {
+    const map = context?.map;
+    if (!map) return;
+    // Coming back into view: the container may have been resized while hidden.
+    map.invalidateSize();
+    return () => {
+      const el = map.getContainer();
+      // Hidden pages keep their DOM; only tear down after a real unmount.
+      setTimeout(() => {
+        if (!el.isConnected) map.remove();
+      }, 0);
+    };
+  }, [context]);
+
+  return (
+    <div ref={containerRef} className={className}>
+      {context ? <LeafletContext value={context}>{children}</LeafletContext> : null}
+    </div>
+  );
+}
 
 function PickHandler({ onPick }: { onPick: (p: GeoPoint) => void }) {
   useMapEvents({
@@ -95,7 +152,7 @@ export default function LeafletMap({
 
   return (
     <div className={className} role="region" aria-label={label}>
-      <MapContainer center={[center.lat, center.lng]} zoom={zoom} scrollWheelZoom={false} className="h-full w-full rounded-lg">
+      <PersistentMapContainer center={[center.lat, center.lng]} zoom={zoom} className="h-full w-full rounded-lg">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -173,7 +230,7 @@ export default function LeafletMap({
         {pin ? <Marker position={[pin.lat, pin.lng]} icon={pinIcon} title="Report location" alt="Report location" /> : null}
         {onPick ? <PickHandler onPick={onPick} /> : null}
         <FollowPin pin={pin} />
-      </MapContainer>
+      </PersistentMapContainer>
     </div>
   );
 }
