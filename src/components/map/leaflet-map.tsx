@@ -77,7 +77,8 @@ function PersistentMapContainer({
   // Refs detach and re-attach as the page is hidden and shown; keep one map.
   const containerRef = useCallback((node: HTMLDivElement | null) => {
     if (!node || mapRef.current) return;
-    const map = L.map(node, { scrollWheelZoom: false }).setView(initial.current.center, initial.current.zoom);
+    // Mouse-wheel and trackpad zoom when the pointer is over the map (desktop web).
+    const map = L.map(node, { scrollWheelZoom: true }).setView(initial.current.center, initial.current.zoom);
     mapRef.current = map;
     setContext(createLeafletContext(map));
   }, []);

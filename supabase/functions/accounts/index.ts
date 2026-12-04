@@ -1,10 +1,11 @@
 // ALERTAYO accounts function.
 //
-//   POST { action: "signup", email, password, fullName, barangayId, phone?, consent }
+//   POST { action: "signup", email, password, fullName, barangayId, phone, consent }
 //     Creates a resident account that can sign in immediately.
-//   POST { action: "create_staff", email, password, fullName, title, role, barangayId? }
+//   POST { action: "create_staff", email, password, fullName, title, role, barangayId?, phone? }
 //     City operations only (Authorization: Bearer <access token>). Creates a
-//     barangay, city or response-team account.
+//     barangay, city or response-team account. A mobile number is required for
+//     every account except city operations.
 //
 // Uses the service role key that Supabase provides to Edge Functions; it never
 // leaves the server.
@@ -45,6 +46,7 @@ Deno.serve(async (req) => {
   const password = typeof body.password === "string" ? body.password : "";
   const fullName = str(body.fullName);
   const barangayId = str(body.barangayId);
+  const phone = str(body.phone);
   const fieldErrors: Record<string, string> = {};
 
   if (!EMAIL_RE.test(email) || email.length > 200) fieldErrors.email = "Enter a valid email address.";
@@ -58,9 +60,9 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "signup") {
-    const phone = str(body.phone);
     if (!barangayId || !(await barangayExists(barangayId))) fieldErrors.barangayId = "Choose your barangay.";
-    if (phone && !PHONE_RE.test(phone)) fieldErrors.phone = "Enter a valid mobile number.";
+    if (!phone) fieldErrors.phone = "Enter your mobile number.";
+    else if (!PHONE_RE.test(phone)) fieldErrors.phone = "Enter a valid mobile number.";
     if (body.consent !== true) fieldErrors.consent = "Please agree to the privacy notice to continue.";
     if (Object.keys(fieldErrors).length) return reply(422, { error: "Please check the highlighted fields.", fieldErrors });
 
@@ -68,7 +70,7 @@ Deno.serve(async (req) => {
       email,
       password,
       email_confirm: true,
-      user_metadata: { full_name: fullName, barangay_id: barangayId, phone: phone || null },
+      user_metadata: { full_name: fullName, barangay_id: barangayId, phone },
     });
     if (error) {
       if (/already|exists|registered/i.test(error.message)) {
@@ -99,6 +101,8 @@ Deno.serve(async (req) => {
     if (role === "barangay" && (!barangayId || !(await barangayExists(barangayId)))) {
       fieldErrors.barangayId = "Choose the barangay this account covers.";
     }
+    if (!phone && role !== "city") fieldErrors.phone = "Enter a mobile number for this account.";
+    else if (phone && !PHONE_RE.test(phone)) fieldErrors.phone = "Enter a valid mobile number.";
     if (Object.keys(fieldErrors).length) return reply(422, { error: "Please check the highlighted fields.", fieldErrors });
 
     const { data: created, error } = await admin.auth.admin.createUser({
@@ -115,7 +119,7 @@ Deno.serve(async (req) => {
     }
     const { error: updateError } = await admin
       .from("profiles")
-      .update({ role, title, full_name: fullName, barangay_id: role === "barangay" ? barangayId : null })
+      .update({ role, title, full_name: fullName, phone: phone || null, barangay_id: role === "barangay" ? barangayId : null })
       .eq("id", created.user.id);
     if (updateError) {
       await admin.auth.admin.deleteUser(created.user.id);

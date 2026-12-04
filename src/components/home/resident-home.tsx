@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ChevronRight, ClipboardList, FilePlus2, HardDrive, Phone, Send, Tent, WifiOff } from "lucide-react";
+import { BookOpen, ChevronRight, HardDrive, Phone, Send, Tent, WifiOff } from "lucide-react";
 import { AdvisoryCard } from "@/components/advisories/advisory-card";
 import { SectionTitle } from "@/components/common/page-header";
 import { CapacityBadge, CenterStatusBadge } from "@/components/common/status-badges";
@@ -58,28 +58,6 @@ export function ResidentHome() {
           </p>
         </div>
         <DeviceStatusCard />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Link
-            href="/report"
-            className="flex min-h-20 items-center gap-3 rounded-xl bg-red-700 p-4 text-white shadow-sm hover:bg-red-800"
-          >
-            <FilePlus2 className="size-8 shrink-0" aria-hidden />
-            <span>
-              <span className="block text-lg font-bold">Report an incident</span>
-              <span className="block text-sm text-red-50">Flooding, blocked road, damage, or request for help</span>
-            </span>
-          </Link>
-          <Link
-            href="/my-reports"
-            className="flex min-h-20 items-center gap-3 rounded-xl border-2 border-primary bg-card p-4 text-primary shadow-sm hover:bg-blue-50"
-          >
-            <ClipboardList className="size-8 shrink-0" aria-hidden />
-            <span>
-              <span className="block text-lg font-bold">View my reports</span>
-              <span className="block text-sm text-muted-foreground">Track verification and response updates</span>
-            </span>
-          </Link>
-        </div>
         <a
           href="tel:911"
           className="flex min-h-12 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-900 hover:bg-red-100"

@@ -31,7 +31,8 @@ export function SignupScreen() {
     const e: Errors = {};
     if (form.fullName.trim().length < 2) e.fullName = "Enter your full name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) e.email = "Enter a valid email address.";
-    if (form.phone.trim() && !/^[0-9+() -]{7,20}$/.test(form.phone.trim())) e.phone = "Enter a valid mobile number.";
+    if (!form.phone.trim()) e.phone = "Enter your mobile number.";
+    else if (!/^[0-9+() -]{7,20}$/.test(form.phone.trim())) e.phone = "Enter a valid mobile number.";
     if (!form.barangayId) e.barangayId = "Choose your barangay.";
     if (form.password.length < 8) e.password = "Use at least 8 characters.";
     if (form.confirm !== form.password) e.confirm = "Passwords do not match.";
@@ -57,7 +58,7 @@ export function SignupScreen() {
       await backend.signUp({
         fullName: form.fullName.trim(),
         email: form.email.trim().toLowerCase(),
-        phone: form.phone.trim() || undefined,
+        phone: form.phone.trim(),
         barangayId: form.barangayId,
         password: form.password,
         consent,
@@ -94,7 +95,7 @@ export function SignupScreen() {
             </NativeSelect>
           )}
         </Field>
-        <Field label="Mobile number" optional error={errors.phone} hint="So responders can call you back about your reports.">
+        <Field label="Mobile number" error={errors.phone} hint="So responders can call you back about your reports.">
           {(p) => (
             <Input {...p} type="tel" inputMode="tel" autoComplete="tel" placeholder="09XX XXX XXXX" value={form.phone} onChange={set("phone")} />
           )}

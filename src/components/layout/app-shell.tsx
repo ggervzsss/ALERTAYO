@@ -45,6 +45,33 @@ function NavLinks({ items, pathname, variant }: { items: NavItem[]; pathname: st
       {items.map((item) => {
         const active = isActive(item, pathname);
         const Icon = item.icon;
+        if (item.primary && variant !== "side") {
+          return (
+            <li key={item.href} className={variant === "bottom" ? "min-w-0 flex-1" : undefined}>
+              <Link
+                href={item.href}
+                aria-label={item.ariaLabel}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group flex items-center font-semibold",
+                  variant === "bottom" &&
+                    "min-h-14 flex-col justify-end gap-0.5 px-1 pb-1.5 text-[11px] leading-tight text-red-800",
+                  variant === "top" &&
+                    "min-h-10 gap-1.5 rounded-full bg-red-700 px-4 text-sm text-white shadow-sm hover:bg-red-800 aria-[current=page]:ring-2 aria-[current=page]:ring-red-200",
+                )}
+              >
+                {variant === "bottom" ? (
+                  <span className="-mt-6 flex size-14 items-center justify-center rounded-full bg-red-700 text-white shadow-lg ring-4 ring-card transition-colors group-hover:bg-red-800 group-active:scale-95 group-aria-[current=page]:bg-red-800">
+                    <Icon className="size-7" aria-hidden />
+                  </span>
+                ) : (
+                  <Icon className="size-4" aria-hidden />
+                )}
+                <span className={cn("truncate", variant === "bottom" && "max-w-full text-center")}>{item.label}</span>
+              </Link>
+            </li>
+          );
+        }
         return (
           <li key={item.href} className={variant === "bottom" ? "min-w-0 flex-1" : undefined}>
             <Link

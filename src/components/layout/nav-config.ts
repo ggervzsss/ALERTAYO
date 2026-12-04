@@ -1,12 +1,12 @@
 import {
   BookOpen,
   ClipboardList,
-  FilePlus2,
   Headset,
   House,
   LayoutDashboard,
   Map as MapIcon,
   Megaphone,
+  Plus,
   Tent,
   Truck,
   UserRound,
@@ -21,6 +21,10 @@ export interface NavItem {
   /** Extra path prefixes that should also mark this item active. */
   match?: string[];
   exact?: boolean;
+  /** The main action: drawn as a raised round button in the tab bar. */
+  primary?: boolean;
+  /** Fuller accessible name, when the short label needs context. */
+  ariaLabel?: string;
 }
 
 export function isStaffRole(role: Role): boolean {
@@ -34,7 +38,7 @@ export function navForRole(role: Role): NavItem[] {
       return [
         { href: "/", label: "Home", icon: House, exact: true },
         { href: "/advisories", label: "Advisories", icon: Megaphone },
-        { href: "/report", label: "Report", icon: FilePlus2 },
+        { href: "/report", label: "Report", icon: Plus, primary: true, ariaLabel: "Report an incident" },
         { href: "/my-reports", label: "My reports", icon: ClipboardList },
         { href: "/map", label: "Map", icon: MapIcon, match: ["/centers"] },
       ];

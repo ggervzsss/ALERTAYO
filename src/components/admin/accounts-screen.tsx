@@ -41,6 +41,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
     title: "",
     barangayId: "",
     email: "",
+    phone: "",
     password: suggestPassword(),
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -48,8 +49,15 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const phoneOptional = form.role === "city";
+
   async function submit() {
     setErrors({});
+    if (!phoneOptional && !form.phone.trim()) {
+      setErrors({ phone: "Enter a mobile number for this account." });
+      toast.error("Please check the highlighted fields.");
+      return;
+    }
     setBusy(true);
     try {
       await backend.createStaffAccount({
@@ -58,6 +66,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
         title: form.title.trim(),
         barangayId: form.role === "barangay" ? form.barangayId : undefined,
         email: form.email.trim().toLowerCase(),
+        phone: form.phone.trim() || undefined,
         password: form.password,
       });
       toast.success(`Account created for ${form.fullName.trim()}. Share the email and password with them securely.`);
@@ -119,6 +128,16 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
           </Field>
           <Field label="Email" error={errors.email}>
             {(p) => <Input {...p} type="email" autoComplete="off" autoCapitalize="none" value={form.email} onChange={set("email")} />}
+          </Field>
+          <Field
+            label="Mobile number"
+            optional={phoneOptional}
+            error={errors.phone}
+            hint={form.role === "responder" ? "The team's contact number, so operations can reach them." : undefined}
+          >
+            {(p) => (
+              <Input {...p} type="tel" inputMode="tel" autoComplete="off" placeholder="09XX XXX XXXX" value={form.phone} onChange={set("phone")} />
+            )}
           </Field>
           <Field label="Temporary password" error={errors.password} hint="Generated for you. Copy it before saving.">
             {(p) => <PasswordInput {...p} autoComplete="new-password" value={form.password} onChange={set("password")} />}

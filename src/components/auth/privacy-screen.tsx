@@ -18,7 +18,7 @@ function PrivacyBody() {
 
       <h2>What we collect</h2>
       <ul>
-        <li>Account details: your name, email address, barangay and, if you give it, your mobile number.</li>
+        <li>Account details: your name, email address, barangay and mobile number.</li>
         <li>
           Reports you send: the type of incident, description, location (barangay, landmark and, if you allow it, your
           phone&apos;s location), the number of people affected, and any photo you attach.

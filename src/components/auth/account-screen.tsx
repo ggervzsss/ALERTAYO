@@ -19,6 +19,8 @@ import { PasswordInput } from "./password-input";
 function ProfileForm() {
   const { persona, backend, setProfile, online } = useApp();
   const isResident = persona.role === "resident";
+  // City operations (the administrator) is the only account without a required mobile number.
+  const phoneOptional = persona.role === "city";
   const [name, setName] = useState(persona.name);
   const [phone, setPhone] = useState(persona.phone ?? "");
   const [barangay, setBarangay] = useState(persona.barangay ?? "");
@@ -28,6 +30,11 @@ function ProfileForm() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});
+    if (!phoneOptional && !phone.trim()) {
+      setErrors({ phone: "Enter your mobile number." });
+      toast.error("Please add your mobile number.");
+      return;
+    }
     setBusy(true);
     try {
       const p = await backend.updateMyProfile({
@@ -50,7 +57,7 @@ function ProfileForm() {
       <Field label="Full name" error={errors.name}>
         {(p) => <Input {...p} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <Field label="Mobile number" optional error={errors.phone}>
+      <Field label="Mobile number" optional={phoneOptional} error={errors.phone} hint={phoneOptional ? undefined : "So responders and operations can call you back."}>
         {(p) => <Input {...p} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />}
       </Field>
       {isResident ? (

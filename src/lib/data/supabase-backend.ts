@@ -55,7 +55,7 @@ export interface SignUpInput {
   password: string;
   fullName: string;
   barangayId: string;
-  phone?: string;
+  phone: string;
   consent: boolean;
 }
 
@@ -66,6 +66,8 @@ export interface StaffInput {
   title: string;
   role: StaffAccount["role"];
   barangayId?: string;
+  /** Required for every account type except city operations. */
+  phone?: string;
 }
 
 export interface ProfileUpdate {
