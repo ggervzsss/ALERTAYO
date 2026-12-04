@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { TriangleExclamationPoint } from "lucide-react";
+import { ChevronRight, Tent, TriangleExclamationPoint } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { ErrorState, LoadingState } from "@/components/common/states";
 import { useApp } from "@/components/providers/app-provider";
@@ -10,20 +11,47 @@ import { useLiveQuery } from "@/hooks/use-live-query";
 import { isOperations } from "@/lib/domain/permissions";
 import { AppMap } from "./app-map";
 
-function LayerToggle({ id, label, checked, onChange, swatch }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void; swatch: React.ReactNode }) {
+const EC_BADGE = <span className="rounded bg-[#1747c5] px-1 text-[10px] font-bold text-white ring-1 ring-white">EC</span>;
+const area = (color: string) => <span className="size-4 rounded-full border" style={{ borderColor: color, backgroundColor: `${color}26` }} />;
+const dot = (color: string) => <span className="size-3.5 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgba(0,0,0,.25)]" style={{ backgroundColor: color }} />;
+
+/** What each map marker means; matches the markers drawn in leaflet-map.tsx. */
+function MapLegend({ ops }: { ops: boolean }) {
+  const items: { swatch: React.ReactNode; label: string }[] = [
+    { swatch: EC_BADGE, label: "Evacuation center" },
+    ...(ops
+      ? [
+          { swatch: dot("#b91c1c"), label: "Urgent incident" },
+          { swatch: dot("#c2410c"), label: "Incident (not urgent)" },
+          { swatch: dot("#475a76"), label: "Resolved incident" },
+        ]
+      : [
+          { swatch: area("#b91c1c"), label: "Incident being addressed (approximate area)" },
+          { swatch: area("#475a76"), label: "Resolved incident (approximate area)" },
+        ]),
+  ];
   return (
-    <label htmlFor={id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium">
-      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-(--primary)" />
-      {swatch}
-      {label}
-    </label>
+    <section aria-labelledby="map-legend" className="rounded-lg border bg-card p-3">
+      <h2 id="map-legend" className="mb-2 text-sm font-semibold">
+        Legend
+      </h2>
+      <ul className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+        {items.map((it) => (
+          <li key={it.label} className="flex items-center gap-2">
+            <span className="flex w-6 shrink-0 justify-center" aria-hidden>
+              {it.swatch}
+            </span>
+            {it.label}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export function MapScreen() {
   const { backend, persona, hydrated } = useApp();
   const ops = hydrated && isOperations(persona);
-  const [layers, setLayers] = useState({ centers: true, incidents: true });
   const [tilesFailed, setTilesFailed] = useState(false);
 
   const q = useLiveQuery(
@@ -55,41 +83,38 @@ export function MapScreen() {
         <ErrorState message={q.error} onRetry={q.reload} />
       ) : (
         <div className="space-y-3">
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="sr-only">Map layers</legend>
-            <LayerToggle id="l-centers" label="Evacuation centers" checked={layers.centers} onChange={(v) => setLayers((l) => ({ ...l, centers: v }))} swatch={<span className="rounded bg-[#1747c5] px-1 text-[10px] font-bold text-white">EC</span>} />
-            <LayerToggle
-              id="l-incidents"
-              label={ops ? "Incidents you can access" : "Verified incidents (approximate areas)"}
-              checked={layers.incidents}
-              onChange={(v) => setLayers((l) => ({ ...l, incidents: v }))}
-              swatch={<span className="size-3 rounded-full bg-red-700" />}
-            />
-          </fieldset>
           {tilesFailed ? (
             <Alert tone="caution">
               <TriangleExclamationPoint aria-hidden />
               <AlertTitle>The map could not load</AlertTitle>
               <AlertDescription>
-                <p>Map tiles need an internet connection and are not stored for offline use. The Centers tab still lists every evacuation center.</p>
+                <p>Map tiles need an internet connection and are not stored for offline use. The evacuation centers list still shows every center with its status and available spaces.</p>
               </AlertDescription>
             </Alert>
           ) : null}
           <AppMap
             className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border"
             label="Map of evacuation centers and incidents in San Pedro, Laguna"
-            centers={layers.centers ? q.data!.centers : []}
-            publicIncidents={layers.incidents && !ops ? q.data!.publicIncidents : []}
-            staffIncidents={layers.incidents && ops ? q.data!.staffIncidents : []}
+            centers={q.data!.centers}
+            publicIncidents={ops ? [] : q.data!.publicIncidents}
+            staffIncidents={ops ? q.data!.staffIncidents : []}
             incidentHref={ops ? (i) => (persona.role === "responder" ? `/responder/incidents/${i.id}` : `/admin/incidents/${i.id}`) : undefined}
             onTilesFailed={() => setTilesFailed(true)}
           />
-          <p className="text-xs text-muted-foreground">
-            {ops
-              ? "Pins show reported locations for incidents you can access."
-              : "Verified incidents are shown as approximate areas only, without personal details."}{" "}
-            Map data © OpenStreetMap contributors. Tiles load from the internet and are not saved for offline use.
-          </p>
+          <MapLegend ops={ops} />
+          {persona.role === "resident" ? (
+            <Link
+              href="/centers"
+              className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 shadow-sm hover:bg-accent"
+            >
+              <Tent className="size-6 shrink-0 text-primary" aria-hidden />
+              <span className="flex-1">
+                <span className="block font-semibold">Evacuation centers list</span>
+                <span className="block text-sm text-muted-foreground">Status, available spaces and supplies at every center</span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+            </Link>
+          ) : null}
         </div>
       )}
     </div>

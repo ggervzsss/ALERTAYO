@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone, Tent } from "lucide-react";
+import { BookOpen, ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
@@ -195,7 +195,6 @@ export function AccountScreen() {
           <SectionTitle>More</SectionTitle>
           <Card className="divide-y p-0">
             {[
-              { href: "/centers", label: "Evacuation centers", icon: Tent },
               { href: "/prepare", label: "Preparedness guide", icon: BookOpen },
               { href: "/privacy", label: "Privacy notice", icon: ShieldCheck },
             ].map(({ href, label, icon: Icon }) => (

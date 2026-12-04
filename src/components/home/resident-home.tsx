@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ChevronRight, HardDrive, Phone, Send, Tent, WifiOff } from "lucide-react";
+import { BookOpen, ChevronRight, HardDrive, Send, WifiOff } from "lucide-react";
 import { AdvisoryCard } from "@/components/advisories/advisory-card";
 import { SectionTitle } from "@/components/common/page-header";
-import { CapacityBadge, CenterStatusBadge } from "@/components/common/status-badges";
-import { LastUpdated } from "@/components/common/timestamp";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useApp } from "@/components/providers/app-provider";
 import { useLiveQuery } from "@/hooks/use-live-query";
-import { availableSpaces } from "@/lib/domain/centers";
-import { barangayName, EMERGENCY_NOTICE, TAGLINE } from "@/lib/domain/constants";
+import { barangayName, TAGLINE } from "@/lib/domain/constants";
 import { cn } from "@/lib/utils";
 
 /** Shown only when something needs attention: offline, or reports waiting on this phone. */
@@ -42,7 +39,6 @@ function DeviceStatusCard() {
 export function ResidentHome() {
   const { backend, persona } = useApp();
   const advisories = useLiveQuery(() => backend.listAdvisories(), [backend], ["advisories"]);
-  const centers = useLiveQuery(() => backend.listCenters(), [backend], ["centers"]);
   const current = advisories.data?.filter((a) => a.status === "active") ?? [];
   const outdatedCount = advisories.data?.filter((a) => a.status !== "active").length ?? 0;
 
@@ -58,12 +54,6 @@ export function ResidentHome() {
           </p>
         </div>
         <DeviceStatusCard />
-        <a
-          href="tel:911"
-          className="flex min-h-12 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-900 hover:bg-red-100"
-        >
-          <Phone className="size-4 shrink-0" aria-hidden /> {EMERGENCY_NOTICE}
-        </a>
       </section>
 
       <section aria-labelledby="home-adv">
@@ -97,51 +87,6 @@ export function ResidentHome() {
               </p>
             ) : null}
           </div>
-        )}
-      </section>
-
-      <section aria-labelledby="home-centers">
-        <SectionTitle
-          action={
-            <Link href="/centers" className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">
-              All centers <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          }
-        >
-          <span id="home-centers">Evacuation centers</span>
-        </SectionTitle>
-        {centers.loading ? (
-          <LoadingState rows={2} label="Loading centers…" />
-        ) : centers.error ? (
-          <ErrorState message={centers.error} onRetry={centers.reload} />
-        ) : (
-          <ul className="space-y-2">
-            {[...(centers.data ?? [])]
-              .sort((a, b) => Number(b.barangay === persona.barangay) - Number(a.barangay === persona.barangay))
-              .map((c) => (
-              <li key={c.id}>
-                <Card className="p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 font-semibold">
-                        <Tent className="size-4 shrink-0 text-primary" aria-hidden /> {c.name}
-                      </p>
-                      <p className="text-sm text-muted-foreground">{barangayName(c.barangay)}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <CenterStatusBadge value={c.status} />
-                      {c.status === "open" || c.status === "full" ? <CapacityBadge center={c} /> : null}
-                    </div>
-                  </div>
-                  <p className="mt-1 text-sm">
-                    <strong>{availableSpaces(c)}</strong> of {c.capacity} spaces available
-                    {c.needs.length > 0 ? ` · ${c.needs.length} outstanding need${c.needs.length === 1 ? "" : "s"}` : ""}
-                  </p>
-                  <LastUpdated iso={c.updatedAt} staleAfterHours={12} className="mt-1" />
-                </Card>
-              </li>
-            ))}
-          </ul>
         )}
       </section>
 
