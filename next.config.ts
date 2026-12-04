@@ -21,6 +21,9 @@ function lanDevOrigins(): string[] {
 }
 
 const nextConfig: NextConfig = {
+  // The Playwright suite builds into its own folder (NEXT_DIST_DIR=.next-e2e)
+  // with the local Supabase stack's keys, so it never touches .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   allowedDevOrigins: lanDevOrigins(),
   cacheComponents: true,
   partialPrefetching: true,

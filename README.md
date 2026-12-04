@@ -135,15 +135,20 @@ Enforced on the server and mirrored in `src/lib/domain/workflow.ts` (covered by 
 ## Testing
 
 ```bash
-npm run typecheck && npm run lint && npm test
-# End-to-end against a running build and the real backend (creates real reports):
-ALERTAYO_ACCOUNTS=/path/to/accounts.json node e2e/workflow.mjs http://localhost:3000
+npm run typecheck && npm run lint && npm test   # types, lint, unit tests
 ```
 
-`accounts.json` is a list of `{ email, password, role, fullName, barangayId }` for test accounts; keep it out
-of the repository. The end-to-end script covers sign-in redirects, reporting with a photo, offline queueing
-and automatic sending, triage and assignment, the response team's view, the resident's sanitized timeline,
-role blocking and opening the app offline.
+End-to-end tests use [Playwright](https://playwright.dev) on a desktop browser (1366×900) and a phone
+(Pixel 7). They run a production build against a **local** Supabase stack in Docker, never the hosted
+project. Docker must be running.
+
+```bash
+npx playwright install chromium   # once
+npm run e2e:stack                 # start local Supabase (first run downloads the images)
+npm run e2e                       # build, reset test data, run every test on desktop and mobile
+```
+
+See [e2e/README.md](e2e/README.md) for what is covered and the other commands.
 
 ## Free-tier limits
 

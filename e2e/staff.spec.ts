@@ -1,0 +1,57 @@
+import { expect, expectNavPlacement, expectNoSideways, onScreen, signedInAs, test } from "./support/test";
+
+test.describe("city operations", () => {
+  signedInAs("city");
+
+  test("dashboard, accounts and centers", async ({ page }) => {
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Incident dashboard" })).toBeVisible();
+    await expect(onScreen(page, /AT-\d{4}-\d{5}/).first()).toBeVisible();
+    await expectNoSideways(page);
+
+    await page.goto("/admin/accounts");
+    await expect(page.getByRole("heading", { name: "Staff accounts" })).toBeVisible();
+    await expect(onScreen(page, "team.alpha@alert-tayo.vercel.app").first()).toBeVisible();
+
+    await page.goto("/admin/centers");
+    await expect(page.getByRole("heading", { name: "Evacuation centers", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Update occupancy and supplies/ }).first()).toBeVisible();
+    await expectNoSideways(page);
+  });
+
+  test("navigation: bottom bar on phones, sidebar on desktop", async ({ page, isPhone }) => {
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Incident dashboard" })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Operations" }).filter({ visible: true });
+    await expect(nav).toHaveCount(1);
+    if (isPhone) await expectNavPlacement(page, true, "Operations");
+    else expect((await nav.boundingBox())!.x).toBeLessThan(300);
+  });
+});
+
+test.describe("barangay operations", () => {
+  signedInAs("landayan");
+
+  test("updates its own evacuation center", async ({ page }) => {
+    await page.goto("/admin/centers");
+    const center = page.getByRole("listitem").filter({ hasText: "Landayan Covered Court" });
+    await center.getByRole("button", { name: /Update occupancy and supplies/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel(/Current occupancy/).fill("40");
+    await dialog.getByRole("button", { name: /Save/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect(center).toContainText("110 spaces left");
+  });
+});
+
+test.describe("response team", () => {
+  signedInAs("alpha");
+
+  test("lands on assignments", async ({ page, isPhone }) => {
+    await page.goto("/responder");
+    await expect(page.getByRole("heading", { name: "My assignments" })).toBeVisible();
+    await expectNavPlacement(page, isPhone);
+    await expectNoSideways(page);
+  });
+});
