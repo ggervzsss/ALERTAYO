@@ -1,7 +1,27 @@
+import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
+/**
+ * This machine's LAN IPv4 addresses (e.g. 192.168.1.114), so a phone on the
+ * same Wi-Fi can open the dev server at http://<laptop-ip>:3000. Next.js blocks
+ * dev assets and hot reload for origins it doesn't know. Read when the dev
+ * server starts, so a new DHCP address only needs a restart. Extra hosts (a
+ * tunnel, a .local name) can be added with DEV_ORIGINS=host1,host2.
+ */
+function lanDevOrigins(): string[] {
+  const lan = Object.values(networkInterfaces())
+    .flat()
+    .filter((a) => a && a.family === "IPv4" && !a.internal)
+    .map((a) => a!.address);
+  const extra = (process.env.DEV_ORIGINS ?? "")
+    .split(",")
+    .map((h) => h.trim())
+    .filter(Boolean);
+  return [...new Set([...lan, ...extra])];
+}
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: lanDevOrigins(),
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
