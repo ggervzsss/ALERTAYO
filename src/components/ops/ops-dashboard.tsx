@@ -66,7 +66,7 @@ function SummaryCard({
       <span className={cn("flex items-center gap-1.5 text-xs font-semibold", tone)}>
         <Icon className="size-4" aria-hidden /> {label}
       </span>
-      <span className="text-2xl font-bold">{value}</span>
+      <span className="text-2xl font-bold tabular-nums">{value}</span>
     </button>
   );
 }
@@ -80,10 +80,12 @@ function Inbox_() {
   const summary = useMemo(() => summarizeIncidents(all), [all]);
   const shown = useMemo(() => filterIncidents(all, filters), [all, filters]);
   const set = (patch: Partial<IncidentFilters>) => setFilters((f) => ({ ...f, ...patch }));
-  const quick = (patch: Partial<IncidentFilters>) => setFilters({ ...EMPTY, ...patch });
+  // Sort is a view choice, not a filter: quick filters and "Clear filters" keep it.
+  const quick = (patch: Partial<IncidentFilters>) => setFilters((f) => ({ ...EMPTY, ...patch, sort: f.sort }));
   const isQuick = (patch: Partial<IncidentFilters>) =>
-    JSON.stringify({ ...EMPTY, ...patch }) === JSON.stringify(filters);
-  const filtered = JSON.stringify(filters) !== JSON.stringify(EMPTY);
+    JSON.stringify({ ...EMPTY, ...patch, sort: filters.sort }) === JSON.stringify(filters);
+  const filtered = JSON.stringify({ ...filters, sort: EMPTY.sort }) !== JSON.stringify(EMPTY);
+  const clearFilters = () => setFilters((f) => ({ ...EMPTY, sort: f.sort }));
 
   if (q.loading) return <LoadingState label="Loading incidents…" />;
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
@@ -99,111 +101,131 @@ function Inbox_() {
       </section>
       <p className="text-xs text-muted-foreground">Counts cover the reports in your area of responsibility. Select a card to filter.</p>
 
-      <section aria-label="Filters" className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
-        <div className="relative">
-          <Label htmlFor="f-search" className="sr-only">
-            Search
-          </Label>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            id="f-search"
-            type="search"
-            placeholder="Search reference, description or location"
-            className="pl-9"
-            value={filters.search}
-            onChange={(e) => set({ search: e.target.value })}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {persona.role === "city" ? (
-            <FilterSelect id="f-brgy" label="Barangay" value={filters.barangay!} onChange={(v) => set({ barangay: v as IncidentFilters["barangay"] })}>
-              <option value="all">All barangays</option>
-              {BARANGAYS.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
+      <div className="grid gap-4 xl:grid-cols-[17rem_minmax(0,1fr)] xl:items-start xl:gap-6">
+        <section
+          aria-labelledby="filters-title"
+          className="space-y-3 rounded-xl border bg-card p-3 sm:p-4 xl:sticky xl:top-[4.5rem] xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto"
+        >
+          <h2 id="filters-title" className="hidden text-sm font-semibold xl:block">
+            Filters
+          </h2>
+          <div className="relative">
+            <Label htmlFor="f-search" className="sr-only">
+              Search by reference, description or location
+            </Label>
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              id="f-search"
+              type="search"
+              placeholder="Search reports"
+              className="pl-9"
+              value={filters.search}
+              onChange={(e) => set({ search: e.target.value })}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-1 xl:gap-3">
+            {persona.role === "city" ? (
+              <FilterSelect id="f-brgy" label="Barangay" value={filters.barangay!} onChange={(v) => set({ barangay: v as IncidentFilters["barangay"] })}>
+                <option value="all">All barangays</option>
+                {BARANGAYS.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </FilterSelect>
+            ) : null}
+            <FilterSelect id="f-cat" label="Category" value={filters.category!} onChange={(v) => set({ category: v as IncidentFilters["category"] })}>
+              <option value="all">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
                 </option>
               ))}
             </FilterSelect>
-          ) : null}
-          <FilterSelect id="f-cat" label="Category" value={filters.category!} onChange={(v) => set({ category: v as IncidentFilters["category"] })}>
-            <option value="all">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect id="f-ver" label="Verification" value={filters.verification!} onChange={(v) => set({ verification: v as IncidentFilters["verification"] })}>
-            <option value="all">Any verification</option>
-            {(Object.keys(VERIFICATION_LABELS) as VerificationState[]).map((k) => (
-              <option key={k} value={k}>
-                {VERIFICATION_LABELS[k]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect id="f-pri" label="Priority" value={filters.priority!} onChange={(v) => set({ priority: v as IncidentFilters["priority"] })}>
-            <option value="all">Any priority</option>
-            {(Object.keys(PRIORITY_LABELS) as Priority[]).map((k) => (
-              <option key={k} value={k}>
-                {PRIORITY_LABELS[k]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect id="f-resp" label="Response status" value={filters.response!} onChange={(v) => set({ response: v as IncidentFilters["response"] })}>
-            <option value="all">Any status</option>
-            <option value="open">All unresolved</option>
-            <option value="active_assignment">Assigned or in progress</option>
-            {(Object.keys(RESPONSE_LABELS) as ResponseState[]).map((k) => (
-              <option key={k} value={k}>
-                {RESPONSE_LABELS[k]}
-              </option>
-            ))}
-          </FilterSelect>
-          <div className="space-y-1">
-            <Label htmlFor="f-from" className="text-xs">
-              Received from
-            </Label>
-            <Input id="f-from" type="date" value={filters.dateFrom} onChange={(e) => set({ dateFrom: e.target.value })} />
+            <FilterSelect id="f-ver" label="Verification" value={filters.verification!} onChange={(v) => set({ verification: v as IncidentFilters["verification"] })}>
+              <option value="all">Any verification</option>
+              {(Object.keys(VERIFICATION_LABELS) as VerificationState[]).map((k) => (
+                <option key={k} value={k}>
+                  {VERIFICATION_LABELS[k]}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect id="f-pri" label="Priority" value={filters.priority!} onChange={(v) => set({ priority: v as IncidentFilters["priority"] })}>
+              <option value="all">Any priority</option>
+              {(Object.keys(PRIORITY_LABELS) as Priority[]).map((k) => (
+                <option key={k} value={k}>
+                  {PRIORITY_LABELS[k]}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect id="f-resp" label="Response status" value={filters.response!} onChange={(v) => set({ response: v as IncidentFilters["response"] })}>
+              <option value="all">Any status</option>
+              <option value="open">All unresolved</option>
+              <option value="active_assignment">Assigned or in progress</option>
+              {(Object.keys(RESPONSE_LABELS) as ResponseState[]).map((k) => (
+                <option key={k} value={k}>
+                  {RESPONSE_LABELS[k]}
+                </option>
+              ))}
+            </FilterSelect>
+            <div className="space-y-1">
+              <Label htmlFor="f-from" className="text-xs">
+                Received from
+              </Label>
+              <Input id="f-from" type="date" value={filters.dateFrom} onChange={(e) => set({ dateFrom: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="f-to" className="text-xs">
+                Received to
+              </Label>
+              <Input id="f-to" type="date" value={filters.dateTo} onChange={(e) => set({ dateTo: e.target.value })} />
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="f-to" className="text-xs">
-              Received to
-            </Label>
-            <Input id="f-to" type="date" value={filters.dateTo} onChange={(e) => set({ dateTo: e.target.value })} />
-          </div>
-          <FilterSelect id="f-sort" label="Sort" value={filters.sort!} onChange={(v) => set({ sort: v as IncidentFilters["sort"] })}>
-            <option value="urgent_first">Urgent first</option>
-            <option value="updated_desc">Last updated</option>
-            <option value="received_desc">Newest received</option>
-          </FilterSelect>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm" aria-live="polite">
-            Showing <strong>{shown.length}</strong> of {all.length} incidents
-          </p>
-          {filtered ? (
-            <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY)}>
-              <X aria-hidden /> Clear filters
-            </Button>
-          ) : null}
-        </div>
-      </section>
+        </section>
 
-      {shown.length === 0 ? (
-        <EmptyState
-          icon={Inbox}
-          title={all.length === 0 ? "No incidents yet" : "No incidents match these filters"}
-          action={filtered ? <Button variant="outline" onClick={() => setFilters(EMPTY)}>Clear filters</Button> : undefined}
-        />
-      ) : (
-        <ul className="space-y-2">
-          {shown.map((i) => (
-            <li key={i.id}>
-              <IncidentRow incident={i} href={`/admin/incidents/${i.id}`} />
-            </li>
-          ))}
-        </ul>
-      )}
+        <section aria-label="Incidents" className="min-w-0 space-y-2">
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+            <p className="text-sm" aria-live="polite">
+              Showing <strong className="tabular-nums">{shown.length}</strong> of <span className="tabular-nums">{all.length}</span> incidents
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {filtered ? (
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  <X aria-hidden /> Clear filters
+                </Button>
+              ) : null}
+              <Label htmlFor="f-sort" className="text-xs text-muted-foreground">
+                Sort
+              </Label>
+              <NativeSelect
+                id="f-sort"
+                className="min-h-9 w-auto py-1 text-sm"
+                value={filters.sort}
+                onChange={(e) => set({ sort: e.target.value as IncidentFilters["sort"] })}
+              >
+                <option value="urgent_first">Urgent first</option>
+                <option value="updated_desc">Last updated</option>
+                <option value="received_desc">Newest received</option>
+              </NativeSelect>
+            </div>
+          </div>
+          {shown.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title={all.length === 0 ? "No incidents yet" : "No incidents match these filters"}
+              action={filtered ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button> : undefined}
+            />
+          ) : (
+            <ul className="space-y-2">
+              {shown.map((i) => (
+                <li key={i.id}>
+                  <IncidentRow incident={i} href={`/admin/incidents/${i.id}`} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -236,7 +258,7 @@ function FilterSelect({
 export function OpsDashboard() {
   const { persona, hydrated } = useApp();
   return (
-    <div>
+    <div className="mx-auto max-w-[96rem]">
       <PageHeader
         title="Incident dashboard"
         description={
