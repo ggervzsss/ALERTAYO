@@ -1,19 +1,93 @@
 # ALERTAYO — *Alerto tayo. Aksyon tayo.*
 
-Typhoon preparedness, advisories and incident reporting for the 27 barangays of San Pedro, Laguna.
+*"Let's stay alert. Let's take action."*
 
-- **Residents** use the installable mobile app (PWA): read advisories, check evacuation centers, report
-  incidents with a photo and location (even offline), and follow each report until it is resolved.
-- **Barangay and city operations** use the web console at `/admin`: triage reports, verify them, set
-  priority, assign response teams, publish advisories, update evacuation centers and manage staff accounts.
-- **Response teams** use the same mobile app in responder mode: see their assignments, record progress and
-  close cases.
+ALERTAYO is a free phone app that helps the people of **San Pedro, Laguna** get ready for typhoons, floods and
+other emergencies, and get help faster when something goes wrong. It connects residents of all 27 barangays
+with their barangay office, the city's operations team and the response teams who go out into the field.
 
-Live: <https://alert-tayo.vercel.app>
+**Open it here:** <https://alert-tayo.vercel.app>
 
-## Contents
+## Why it exists
 
-- [Install on a phone](#install-on-a-phone)
+During a typhoon, people need clear answers fast: *Is a storm coming? Where do I evacuate? Who do I tell about
+the tree blocking our street — and did anyone actually get the message?* Today those answers are spread
+across group chats, social media posts and phone calls that don't always go through.
+
+ALERTAYO puts it all in one place. Official announcements come from one trusted source, and every report a
+resident sends gets a reference number they can follow from "received" all the way to "resolved".
+
+## What residents can do
+
+- **Read official advisories** — announcements from the city such as storm warnings, flood alerts and what to
+  do next, marked from "information" up to "urgent". A badge shows when there is something new.
+- **Find evacuation centers** — see the centers on a map, whether they are open, and how many spaces are left.
+- **Report an incident** — flooding, a blocked road, damaged structures like a fallen post or broken bridge, or
+  a request for help. Take a photo, mark the location, describe what happened, and send.
+- **Follow your report** — see when your report was received, checked, assigned to a team, and resolved, with
+  updates along the way.
+- **Learn how to prepare** — short, simple guides: what to do before, during and after a typhoon, a go-bag
+  checklist, earthquake and fire safety, and how to make a family emergency plan.
+- **See what's happening nearby** — a map of confirmed incidents in the city from the last 30 days.
+
+### Works even with weak or no signal
+
+Storms often knock out mobile data. If you have no connection when you send a report, ALERTAYO keeps it safely
+on your phone and **sends it automatically as soon as the signal comes back**. The main screens, including the
+report form, still open without internet once you have signed in at least once.
+
+## How a report gets handled
+
+1. **You send a report** from your phone (or someone at the barangay office files it for you if you walk in or
+   call — useful for people without a phone).
+2. **Your barangay and the city operations team see it right away.** They check whether it is real, decide how
+   urgent it is, and acknowledge it.
+3. **A response team is assigned** — for example a rescue team or a road-clearing crew. They see the location
+   and how to reach you.
+4. **The team works on it and marks it resolved**, always with a short note on what was done.
+5. **You get updates at every step** in *My reports*, so you are never left wondering whether anyone saw it.
+
+## Who uses ALERTAYO
+
+| Who | What they use it for |
+| --- | --- |
+| **Residents** | Get advisories, find evacuation centers, report incidents and follow them. |
+| **Barangay staff** | See and manage reports from their own barangay, file reports for walk-ins and callers, update evacuation centers. |
+| **City operations** | Oversee the whole city, assign response teams, publish official advisories and manage staff accounts. |
+| **Response teams** | See the jobs assigned to them, record their progress in the field and close cases. |
+
+Everyone uses the same app — it simply shows each person the screens that fit their role.
+
+## Your privacy
+
+- Your report is seen only by the staff who need it: your barangay, the city operations team, and the response
+  team assigned to help you.
+- The public map shows only **confirmed** incidents, and only as an approximate area — never your name or exact
+  address.
+- You can read the full privacy notice inside the app before you sign up.
+
+## Important: this does not replace emergency hotlines
+
+ALERTAYO helps the city respond and keeps you informed, but it is **not** an emergency hotline. If a life is in
+danger, call **911** or the **Philippine Red Cross at 143** right away. The app keeps a one-tap 911 button at
+the top of the screen.
+
+## Get it on your phone
+
+You don't need an app store. ALERTAYO installs straight from the website:
+
+1. Open <https://alert-tayo.vercel.app> on your phone and sign in, or create a resident account (you'll
+   choose your barangay and enter your mobile number, so responders can call you back).
+2. **Android (Chrome):** tap **Install** on the banner, or open the menu **⋮ → Install app**.
+   **iPhone (Safari):** tap **Share → Add to Home Screen → Add**.
+3. Open ALERTAYO from your home screen like any other app.
+
+---
+
+# For developers
+
+The rest of this page is technical: how the system is built, set up, tested and kept secure.
+
 - [Accounts](#accounts)
 - [Architecture](#architecture)
 - [Local development](#local-development)
@@ -23,20 +97,13 @@ Live: <https://alert-tayo.vercel.app>
 - [Testing](#testing)
 - [Free-tier limits](#free-tier-limits)
 - [Security notes](#security-notes)
-
-## Install on a phone
-
-1. Open <https://alert-tayo.vercel.app> on the phone and sign in (or create a resident account).
-2. **Android (Chrome):** tap **Install** on the banner, or menu **⋮ → Install app**.
-   **iPhone (Safari):** tap **Share → Add to Home Screen → Add**.
-3. Open ALERTAYO from the home screen. After the first sign-in, the main screens — including the report form —
-   open without a connection.
+- [Run it on your own computer (simple guide)](#run-it-on-your-own-computer-simple-guide)
 
 ## Accounts
 
 | Type | How it is created | Lands on |
 | --- | --- | --- |
-| Resident | Self sign-up at `/signup` (barangay, optional mobile number, privacy consent) | `/` |
+| Resident | Self sign-up at `/signup` (barangay, mobile number, privacy consent) | `/` |
 | Barangay operations | City operations → **Staff accounts** | `/admin` (own barangay only) |
 | City operations | City operations → **Staff accounts** | `/admin` (city-wide) |
 | Response team | City operations → **Staff accounts** | `/responder` |
@@ -166,3 +233,86 @@ See [e2e/README.md](e2e/README.md) for what is covered and the other commands.
 - Turn on **leaked password protection** in Supabase Auth settings (Pro plan feature) when available.
 - Pages are marked `noindex`. ALERTAYO uses its own branding; it does not carry LGU seals or PAGASA bulletins.
   For life-threatening emergencies the app points to 911 and the Philippine Red Cross (143).
+
+## Run it on your own computer (simple guide)
+
+New to the project? These steps get ALERTAYO running on your laptop. No prior setup is assumed.
+
+### 1. Install the tools (once)
+
+- **Node.js** version 20 or newer — download the "LTS" version from <https://nodejs.org>.
+- **Git** — from <https://git-scm.com>.
+
+To check they are installed, open a terminal and run `node --version` and `git --version`. Each should print a version number.
+
+### 2. Download the project
+
+```bash
+git clone https://github.com/ggervzsss/ALERTAYO.git
+cd ALERTAYO
+npm install
+```
+
+`npm install` downloads everything the app needs. It takes a minute or two the first time.
+
+### 3. Connect it to a database
+
+ALERTAYO keeps its accounts, reports and advisories in **Supabase**, an online database. The app needs two
+values to reach it: a **URL** and a **publishable key**. Both are safe to share — they are not passwords.
+
+Make your own settings file by copying the example:
+
+```bash
+cp .env.example .env.local
+```
+
+Then open `.env.local` in any text editor and fill in the two values. Where you get them depends on what you
+want:
+
+- **Use the existing ALERTAYO database (easiest).** Ask the project owner for the URL and publishable key. You
+  can then sign in with the same accounts as the live app.
+- **Use your own, empty copy.** Useful if you want to experiment without touching real data.
+  1. Create a free account at <https://supabase.com> and make a new project.
+  2. In the project, open **SQL Editor** and run each file in `supabase/migrations/`, one at a time, from the
+     oldest (top of the list) to the newest. This creates the tables and the 27 barangays.
+  3. Put the sign-up helper online (it creates accounts). In your terminal, run these, replacing
+     `<project-ref>` with the short ID in your project's web address:
+
+     ```bash
+     npx supabase login
+     npx supabase functions deploy accounts --no-verify-jwt --project-ref <project-ref>
+     ```
+
+  4. Copy the URL and publishable key from **Project Settings → API Keys** into `.env.local`.
+
+### 4. Start the app
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:3000> in your browser. Leave the terminal open while you use the app; press
+**Ctrl + C** in it to stop.
+
+### 5. Sign in
+
+- **Existing database:** sign in with one of the accounts listed under [Accounts](#accounts).
+- **Your own copy:** on the sign-in page choose **Create a resident account** and sign up — every new account starts as a resident. To get the
+  staff screens, make yourself a city operations account once: in Supabase's **SQL Editor**, run this with
+  your own email, then sign out and back in.
+
+  ```sql
+  update public.profiles set role = 'city', title = 'City Operations Desk'
+  where id = (select id from auth.users where email = 'you@example.com');
+  ```
+
+  From there you can create barangay staff and response team accounts in the app under **Staff accounts**.
+
+### If something goes wrong
+
+- **"command not found: npm"** — Node.js isn't installed, or the terminal was open before you installed it.
+  Close the terminal, open a new one and try again.
+- **The page loads but you can't sign in** — check the two values in `.env.local` (no extra spaces or quotes),
+  then stop the app with **Ctrl + C** and run `npm run dev` again.
+- **Location, camera or voice typing don't work on your phone** — they need a secure connection. See
+  [Local development](#local-development) for `npm run dev:https`.
