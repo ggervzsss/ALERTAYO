@@ -8,9 +8,8 @@ import { Field } from "@/components/common/field";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { ErrorState, LoadingState } from "@/components/common/states";
-import { TimeText } from "@/components/common/timestamp";
+import { RelativeTime } from "@/components/common/timestamp";
 import { useApp } from "@/components/providers/app-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +17,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import type { StaffAccount } from "@/lib/data/supabase-backend";
-import { barangayName, BARANGAYS, ROLE_LABELS } from "@/lib/domain/constants";
+import { barangayName, BARANGAYS } from "@/lib/domain/constants";
+import { cn } from "@/lib/utils";
 import { errorMessage, ValidationError } from "@/lib/domain/errors";
 
 const ROLE_OPTIONS: { value: StaffAccount["role"]; label: string; hint: string }[] = [
@@ -156,6 +156,38 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
   );
 }
 
+function AccountRow({ account: a, self, busy, onToggle }: { account: StaffAccount; self: boolean; busy: boolean; onToggle: () => void }) {
+  return (
+    <li className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4", !a.isActive && "bg-muted/40")}>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className={cn("font-semibold", !a.isActive && "text-muted-foreground")}>{a.name}</span>
+          {!a.isActive ? <span className="text-xs font-semibold text-red-800">Deactivated</span> : null}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {a.title}
+          {a.barangay ? `, ${barangayName(a.barangay)}` : ""}
+        </p>
+        <p className="text-sm break-all">{a.email}</p>
+      </div>
+      <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:justify-end">
+        <p className="text-xs text-muted-foreground">
+          {a.lastSignInAt ? <RelativeTime iso={a.lastSignInAt} prefix="Signed in" /> : "Never signed in"}
+        </p>
+        {self ? (
+          <span className="px-3 text-sm text-muted-foreground">You</span>
+        ) : (
+          <Button size="sm" variant="outline" className="min-h-10" disabled={busy} onClick={onToggle}>
+            {a.isActive ? <UserX aria-hidden /> : <UserCheck aria-hidden />}
+            {a.isActive ? "Deactivate" : "Reactivate"}
+            <span className="sr-only"> {a.name}</span>
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function Accounts() {
   const { backend, persona } = useApp();
   const q = useLiveQuery(() => backend.listStaff(), [backend], []);
@@ -185,49 +217,27 @@ function Accounts() {
       ) : q.error ? (
         <ErrorState message={q.error} onRetry={q.reload} />
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-176 text-sm">
-            <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground uppercase">
-              <tr>
-                <th className="px-4 py-2 font-semibold">Name</th>
-                <th className="px-4 py-2 font-semibold">Type</th>
-                <th className="px-4 py-2 font-semibold">Email</th>
-                <th className="px-4 py-2 font-semibold">Last sign-in</th>
-                <th className="px-4 py-2 font-semibold">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {q.data!.map((a) => (
-                <tr key={a.id} className={a.isActive ? undefined : "bg-muted/40 text-muted-foreground"}>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold">{a.name}</p>
-                    <p className="text-xs text-muted-foreground">{a.title}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone={a.role === "city" ? "navy" : a.role === "responder" ? "orange" : "blue"}>{ROLE_LABELS[a.role]}</Badge>
-                    {a.barangay ? <p className="mt-1 text-xs">{barangayName(a.barangay)}</p> : null}
-                    {!a.isActive ? <p className="mt-1 text-xs font-semibold text-red-800">Deactivated</p> : null}
-                  </td>
-                  <td className="px-4 py-3 break-all">{a.email}</td>
-                  <td className="px-4 py-3">{a.lastSignInAt ? <TimeText iso={a.lastSignInAt} /> : "Never"}</td>
-                  <td className="px-4 py-3 text-right">
-                    {a.id === persona.id ? (
-                      <span className="text-xs text-muted-foreground">You</span>
-                    ) : (
-                      <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void toggle(a)}>
-                        {a.isActive ? <UserX aria-hidden /> : <UserCheck aria-hidden />}
-                        {a.isActive ? "Deactivate" : "Reactivate"}
-                        <span className="sr-only"> {a.name}</span>
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <div className="space-y-6">
+          {ROLE_OPTIONS.map((group) => {
+            const people = q.data!.filter((a) => a.role === group.value);
+            if (people.length === 0) return null;
+            return (
+              <section key={group.value} aria-labelledby={`acc-${group.value}`}>
+                <h2 id={`acc-${group.value}`} className="mb-2 flex items-baseline gap-2 text-base font-bold">
+                  {group.value === "responder" ? "Response teams" : group.label}
+                  <span className="text-sm font-semibold text-muted-foreground tabular-nums">{people.length}</span>
+                </h2>
+                <Card className="p-0">
+                  <ul className="divide-y">
+                    {people.map((a) => (
+                      <AccountRow key={a.id} account={a} self={a.id === persona.id} busy={busyId === a.id} onToggle={() => void toggle(a)} />
+                    ))}
+                  </ul>
+                </Card>
+              </section>
+            );
+          })}
+        </div>
       )}
       {creating ? <CreateDialog onClose={() => setCreating(false)} onCreated={q.reload} /> : null}
     </div>
@@ -236,7 +246,7 @@ function Accounts() {
 
 export function AccountsScreen() {
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Staff accounts"
         description="Barangay operations, city operations and response-team accounts. Residents create their own accounts."

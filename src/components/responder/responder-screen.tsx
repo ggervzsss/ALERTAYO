@@ -1,7 +1,7 @@
 "use client";
 
 import { Truck } from "lucide-react";
-import { PageHeader, SectionTitle } from "@/components/common/page-header";
+import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { IncidentRow } from "@/components/ops/incident-row";
@@ -21,25 +21,27 @@ function Assignments() {
       <EmptyState
         icon={Truck}
         title="No active assignments"
-        description="Incidents assigned to your team by barangay or city personnel will appear here. Completed cases leave this list."
+        description="New cases from barangay or city operations appear here. Completed ones leave the list."
       />
     );
   }
   return (
     <div className="space-y-6">
       {[
-        { title: `Assigned — not started (${toStart.length})`, items: toStart },
-        { title: `In progress (${inProgress.length})`, items: inProgress },
+        { id: "g-todo", title: "Not started", items: toStart, empty: "Nothing waiting to start." },
+        { id: "g-going", title: "In progress", items: inProgress, empty: "Nothing in progress." },
       ].map((g) => (
-        <section key={g.title}>
-          <SectionTitle>{g.title}</SectionTitle>
+        <section key={g.id} aria-labelledby={g.id}>
+          <h2 id={g.id} className="mb-2 flex items-baseline gap-2 text-base font-bold">
+            {g.title} <span className="text-sm font-semibold text-muted-foreground tabular-nums">{g.items.length}</span>
+          </h2>
           {g.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">None.</p>
+            <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">{g.empty}</p>
           ) : (
             <ul className="space-y-2">
               {g.items.map((i) => (
                 <li key={i.id}>
-                  <IncidentRow incident={i} href={`/responder/incidents/${i.id}`} />
+                  <IncidentRow incident={i} href={`/responder/incidents/${i.id}`} showTeam={false} />
                 </li>
               ))}
             </ul>
@@ -51,12 +53,11 @@ function Assignments() {
 }
 
 export function ResponderScreen() {
-  const { persona, hydrated } = useApp();
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         title="My assignments"
-        description={`${hydrated && persona.role === "responder" ? persona.name + " · " : ""}Incidents assigned to your team. New assignments appear here automatically.`}
+        description="Cases assigned to your team. New ones appear here automatically."
       />
       <RoleGate roles={["responder"]}>
         <Assignments />

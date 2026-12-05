@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { ArrowRight, CircleCheckBig, FileClock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, CircleCheckBig, FileClock, FilePen } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useApp } from "@/components/providers/app-provider";
+import { Button } from "@/components/ui/button";
 import { useLiveQuery } from "@/hooks/use-live-query";
-import { isStaff } from "@/lib/domain/permissions";
+import { canManageAdvisories, isStaff } from "@/lib/domain/permissions";
 import { formatManila } from "@/lib/time";
 import { AdvisoryCard } from "./advisory-card";
+import { AdvisoryFormDialog } from "./advisory-form";
 
 export function AdvisoryDetail() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +40,7 @@ export function AdvisoryDetail() {
     [backend, id, staff],
     ["advisories"],
   );
+  const [editing, setEditing] = useState<number | null>(null);
   const currentId = q.data?.a.id;
   useEffect(() => {
     if (currentId && currentId !== id) router.replace(`/advisories/${currentId}`);
@@ -73,6 +76,15 @@ export function AdvisoryDetail() {
         </Alert>
       ) : null}
       <AdvisoryCard advisory={a} headingLevel="h2" />
+      {canManageAdvisories(persona) && a.status === "active" ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+          <Button variant="outline" onClick={() => setEditing(Date.now())}>
+            <FilePen aria-hidden /> Issue update or correction
+          </Button>
+          <span className="text-xs text-muted-foreground">Publishes a new version; this one is kept and marked outdated.</span>
+        </div>
+      ) : null}
+      {editing ? <AdvisoryFormDialog key={editing} open onOpenChange={(v) => !v && setEditing(null)} original={a} /> : null}
       {a.changeSummary ? (
         <p className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-950">
           <span className="font-semibold">What changed: </span>

@@ -82,8 +82,8 @@ test("report → triage → assign → complete → resident sees the outcome", 
   await expect(onScreen(s, resident.fullName).first()).toBeVisible();
   await s.getByRole("button", { name: "Acknowledge" }).click();
   await expect(onScreen(s, "Report acknowledged.").first()).toBeVisible();
-  await s.getByLabel("Verification status").selectOption("verified");
-  await s.getByRole("button", { name: "Save verification" }).click();
+  await s.getByLabel("Verification", { exact: true }).selectOption("verified");
+  await s.getByRole("button", { name: "Save assessment" }).click();
   await expect(onScreen(s, /^Marked verified/).first()).toBeVisible();
   const option = s.locator("option", { hasText: team.fullName }).first();
   await s.getByLabel("Response team").selectOption((await option.getAttribute("value"))!);
@@ -96,7 +96,12 @@ test("report → triage → assign → complete → resident sees the outcome", 
   const t = await openAs(browser, testInfo, "alpha");
   await t.goto("/responder");
   await t.getByRole("link", { name: new RegExp(ref) }).filter({ visible: true }).first().click();
-  await expect(onScreen(t, /Bring the rubber boat/).first()).toBeVisible();
+  const instructions = t.getByRole("region", { name: /Instructions from/ }).filter({ visible: true });
+  await expect(instructions).toContainText("Bring the rubber boat");
+  // Instructions come before the report and the map, so they're read first on a phone.
+  const report = t.getByRole("heading", { name: "Report", exact: true }).filter({ visible: true });
+  expect((await instructions.boundingBox())!.y).toBeLessThan((await report.boundingBox())!.y);
+  await expect(t.getByRole("link", { name: /Directions/ }).filter({ visible: true })).toHaveAttribute("href", /google\.com\/maps/);
   await t.getByLabel(/Progress note/).fill("On site. Moving both seniors to the covered court now.");
   await t.getByRole("button", { name: "Save progress" }).click();
   await expect(onScreen(t, "Progress recorded.").first()).toBeVisible();

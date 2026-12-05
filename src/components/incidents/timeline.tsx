@@ -12,9 +12,7 @@ import {
   Truck,
   UserCheck,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { RelativeTime, TimeText } from "@/components/common/timestamp";
-import { ROLE_LABELS } from "@/lib/domain/constants";
+import { RelativeTime } from "@/components/common/timestamp";
 import type { IncidentEvent, IncidentEventType } from "@/lib/domain/types";
 import { describeEvent } from "@/lib/domain/workflow";
 import { cn } from "@/lib/utils";
@@ -49,30 +47,16 @@ export function Timeline({ events, audience }: { events: IncidentEvent[]; audien
             >
               <Icon className="size-3.5" aria-hidden />
             </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold">{describeEvent(e, audience)}</p>
-              {audience === "staff" ? (
-                internal ? (
-                  <Badge tone="neutral">
-                    <Lock aria-hidden /> Internal — staff and responders only
-                  </Badge>
-                ) : (
-                  <Badge tone="blue">
-                    <Eye aria-hidden /> Visible to resident
-                  </Badge>
-                )
+            <p className="font-semibold">{describeEvent(e, audience)}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>{e.actorName}</span>
+              <RelativeTime iso={e.at} />
+              {audience === "staff" && internal ? (
+                <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                  <Lock className="size-3" aria-hidden /> Internal
+                </span>
               ) : null}
-            </div>
-            {audience === "staff" ? (
-              <p className="text-xs text-muted-foreground">
-                {`${e.actorName} · ${ROLE_LABELS[e.actorRole]}`} · <TimeText iso={e.at} />
-              </p>
-            ) : (
-              <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-                <span>{e.actorName}</span>
-                <RelativeTime iso={e.at} />
-              </p>
-            )}
+            </p>
             {e.type === "received" && e.data.source === "assistance_desk" ? (
               <p className="mt-1 text-sm">Entered at the assistance desk.</p>
             ) : null}

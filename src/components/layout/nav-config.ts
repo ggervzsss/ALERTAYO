@@ -16,6 +16,8 @@ import type { Role } from "@/lib/domain/types";
 export interface NavItem {
   href: string;
   label: string;
+  /** Label for the phone tab bar, where a long one would be cut off. */
+  shortLabel?: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Extra path prefixes that should also mark this item active. */
   match?: string[];
@@ -55,10 +57,10 @@ export function navForRole(role: Role): NavItem[] {
     case "city": {
       const items: NavItem[] = [
         { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, match: ["/admin/incidents"] },
-        { href: "/admin/desk", label: "Assistance desk", icon: Headset },
+        { href: "/admin/desk", label: "Assistance desk", shortLabel: "Desk", icon: Headset },
         { href: "/admin/map", label: "Map", icon: MapIcon },
         { href: "/admin/advisories", label: "Advisories", icon: Megaphone },
-        { href: "/admin/centers", label: "Evacuation centers", icon: Tent },
+        { href: "/admin/centers", label: "Evacuation centers", shortLabel: "Centers", icon: Tent },
       ];
       if (role === "city") items.push({ href: "/admin/accounts", label: "Staff accounts", icon: UsersRound });
       return items;

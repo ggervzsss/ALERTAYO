@@ -5,7 +5,7 @@ import { ResponderIncidentScreen } from "@/components/ops/staff-incident-screen"
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-2xl">
       <PageHeader title="Assigned incident" backHref="/responder" backLabel="My assignments" />
       <Suspense fallback={<LoadingState label="Loading incident…" />}>
         <ResponderIncidentScreen />

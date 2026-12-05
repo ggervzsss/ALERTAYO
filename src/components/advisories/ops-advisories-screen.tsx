@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FilePen, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
 import { ErrorState, LoadingState } from "@/components/common/states";
@@ -13,16 +13,57 @@ import type { Advisory } from "@/lib/domain/types";
 import { AdvisoryCard } from "./advisory-card";
 import { AdvisoryFormDialog } from "./advisory-form";
 
+function AdvisoryLists({ advisories }: { advisories: Advisory[] }) {
+  const current = advisories.filter((a) => a.status === "active");
+  const earlier = advisories.filter((a) => a.status !== "active");
+  return (
+    <>
+      <section aria-labelledby="adv-current">
+        <h2 id="adv-current" className="mb-2 flex items-baseline gap-2 text-base font-bold">
+          Current <span className="text-sm font-semibold text-muted-foreground tabular-nums">{current.length}</span>
+        </h2>
+        {current.length ? (
+          <ul className="space-y-3">
+            {current.map((a) => (
+              <li key={a.id}>
+                <AdvisoryCard advisory={a} href={`/advisories/${a.id}`} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">No advisory is in effect.</p>
+        )}
+      </section>
+      {earlier.length ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold [&::-webkit-details-marker]:hidden">
+            Earlier versions <span className="text-sm font-semibold text-muted-foreground tabular-nums">{earlier.length}</span>
+            <ChevronDown className="size-5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <p className="mb-2 text-sm text-muted-foreground">Replaced by an update. Kept for the record; residents don’t see them.</p>
+          <ul className="space-y-3">
+            {earlier.map((a) => (
+              <li key={a.id}>
+                <AdvisoryCard advisory={a} href={`/advisories/${a.id}`} compact />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
 function Manage() {
   const { backend, persona } = useApp();
   const q = useLiveQuery(() => backend.listAdvisories(), [backend], ["advisories"]);
-  const [dialog, setDialog] = useState<{ key: number; original?: Advisory } | null>(null);
+  const [dialog, setDialog] = useState<number | null>(null);
   const canManage = canManageAdvisories(persona);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {canManage ? (
-        <Button onClick={() => setDialog({ key: Date.now() })}>
+        <Button onClick={() => setDialog(Date.now())}>
           <Plus aria-hidden /> New advisory
         </Button>
       ) : (
@@ -35,22 +76,10 @@ function Manage() {
       ) : q.error ? (
         <ErrorState message={q.error} onRetry={q.reload} />
       ) : (
-        <ul className="space-y-3">
-          {q.data!.map((a) => (
-            <li key={a.id} className="space-y-2">
-              <AdvisoryCard advisory={a} href={`/advisories/${a.id}`} compact={a.status !== "active"} />
-              {canManage && a.status === "active" ? (
-                <Button variant="outline" size="sm" onClick={() => setDialog({ key: Date.now(), original: a })}>
-                  <FilePen aria-hidden /> Issue update or correction
-                  <span className="sr-only"> for {a.title}</span>
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <AdvisoryLists advisories={q.data!} />
       )}
       {dialog ? (
-        <AdvisoryFormDialog key={dialog.key} open onOpenChange={(v) => !v && setDialog(null)} original={dialog.original} />
+        <AdvisoryFormDialog key={dialog} open onOpenChange={(v) => !v && setDialog(null)} />
       ) : null}
     </div>
   );
@@ -61,7 +90,7 @@ export function OpsAdvisoriesScreen() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Manage advisories"
-        description="Publish advisories to residents. Corrections are issued as clearly identified updates; the original wording is preserved."
+        description="Publish advisories to residents. To correct one, open it and issue an update; the original wording is kept."
       />
       <RoleGate roles={["barangay", "city"]}>
         <Manage />

@@ -5,8 +5,8 @@ import { StaffIncidentScreen } from "@/components/ops/staff-incident-screen";
 
 export default function Page() {
   return (
-    <div>
-      <PageHeader title="Incident details" backHref="/admin" backLabel="Incident inbox" />
+    <div className="mx-auto max-w-6xl">
+      <PageHeader title="Incident details" backHref="/admin" backLabel="Incident dashboard" />
       <Suspense fallback={<LoadingState label="Loading incident…" />}>
         <StaffIncidentScreen />
       </Suspense>

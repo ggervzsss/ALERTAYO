@@ -92,7 +92,16 @@ function NavLinks({ items, pathname, variant }: { items: NavItem[]; pathname: st
                 <Icon className={variant === "bottom" ? "size-5" : "size-4"} aria-hidden />
                 {item.badge === "advisories" ? <AdvisoryCountBadge /> : null}
               </span>
-              <span className={cn("truncate", variant === "bottom" && "max-w-full text-center")}>{item.label}</span>
+              <span className={cn("truncate", variant === "bottom" && "max-w-full text-center")}>
+                {variant === "bottom" && item.shortLabel ? (
+                  <>
+                    <span aria-hidden>{item.shortLabel}</span>
+                    <span className="sr-only">{item.label}</span>
+                  </>
+                ) : (
+                  item.label
+                )}
+              </span>
             </Link>
           </li>
         );
@@ -161,7 +170,8 @@ function MobileLayout({ pathname, children }: { pathname: string; children: Reac
       </header>
 
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 outline-none md:pb-10">
-        <InstallBanner className="mb-4" />
+        {/* Offer the install once, on the home screen, not above every task. */}
+        {pathname === homeForRole(persona.role) ? <InstallBanner className="mb-4" /> : null}
         <PendingPill className="mb-3" />
         <ShellError />
         {children}

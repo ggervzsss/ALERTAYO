@@ -3,15 +3,24 @@ import { expect, expectNavPlacement, expectNoSideways, onScreen, signedInAs, tes
 test.describe("city operations", () => {
   signedInAs("city");
 
-  test("dashboard, accounts and centers", async ({ page }) => {
+  test("dashboard, accounts, advisories and centers", async ({ page }) => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Incident dashboard" })).toBeVisible();
     await expect(onScreen(page, /AT-\d{4}-\d{5}/).first()).toBeVisible();
+    await expect(page.getByRole("group", { name: "Quick filters" }).filter({ visible: true })).toBeVisible();
     await expectNoSideways(page);
 
     await page.goto("/admin/accounts");
     await expect(page.getByRole("heading", { name: "Staff accounts" })).toBeVisible();
     await expect(onScreen(page, "team.alpha@alert-tayo.vercel.app").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Response teams/ }).filter({ visible: true })).toBeVisible();
+    // Accounts are a list, not a wide table: nothing to scroll sideways on a phone.
+    await expectNoSideways(page);
+
+    await page.goto("/admin/advisories");
+    await expect(page.getByRole("heading", { name: "Manage advisories" })).toBeVisible();
+    await page.getByRole("region", { name: /^Current/ }).filter({ visible: true }).getByRole("link").first().click();
+    await expect(page.getByRole("button", { name: "Issue update or correction" }).filter({ visible: true })).toBeVisible();
 
     await page.goto("/admin/centers");
     await expect(page.getByRole("heading", { name: "Evacuation centers", level: 1 })).toBeVisible();
