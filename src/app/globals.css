@@ -32,6 +32,18 @@
   --brand-yellow: #fcd116;
   --brand-orange: #c2410c;
   --brand-red: #b91c1c;
+
+  /*
+   * Frosted glass, used only where content moves behind a surface: the app
+   * bars, overlays on the map, the dimmed page behind dialogs, and the sign-in
+   * card. Opacity is set so muted text keeps 4.5:1 even over a dark photo.
+   */
+  --glass-bar: rgb(255 255 255 / 0.82);
+  --glass-panel: rgb(255 255 255 / 0.88);
+  --glass-card: rgb(255 255 255 / 0.9);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-shadow: 0 6px 20px rgb(11 31 58 / 0.16), inset 0 1px 0 var(--glass-edge);
+  --scrim: rgb(11 31 58 / 0.4);
 }
 
 @theme inline {
@@ -89,6 +101,65 @@
   }
 }
 
+/*
+ * Glass surfaces. Each starts solid and turns translucent only where the
+ * browser can blur what is behind it; people who ask for less transparency or
+ * more contrast keep the solid version.
+ */
+@layer components {
+  .glass-bar {
+    background-color: var(--card);
+  }
+  .glass-panel,
+  .glass-card {
+    background-color: var(--card);
+    box-shadow: var(--glass-shadow);
+  }
+  .scrim {
+    background-color: var(--scrim);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .glass-bar {
+      background-color: var(--glass-bar);
+      -webkit-backdrop-filter: blur(14px) saturate(1.5);
+      backdrop-filter: blur(14px) saturate(1.5);
+    }
+    .glass-panel {
+      background-color: var(--glass-panel);
+      border-color: var(--glass-edge);
+      -webkit-backdrop-filter: blur(10px) saturate(1.3);
+      backdrop-filter: blur(10px) saturate(1.3);
+    }
+    .glass-card {
+      background-color: var(--glass-card);
+      border-color: var(--glass-edge);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      backdrop-filter: blur(18px) saturate(1.4);
+    }
+    .scrim {
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass-bar,
+    .glass-panel,
+    .glass-card {
+      background-color: var(--card);
+      border-color: var(--border);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .scrim {
+      background-color: rgb(11 31 58 / 0.6);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
 /* Leaflet: isolate its internal z-indexes so maps stay below app overlays. */
 .leaflet-container {
   font-family: var(--font-sans);
@@ -98,4 +169,94 @@
 .leaflet-control-attribution {
   font-size: 11px !important;
   background: rgba(255, 255, 255, 0.92) !important;
+}
+
+/*
+ * Map controls, popups and tooltips use the same glass as the floating
+ * legend. Leaflet's own stylesheet loads after this one, so these selectors
+ * carry one extra class to win. Zoom buttons are 44px to match the
+ * "show my location" button.
+ */
+.leaflet-container.leaflet-touch .leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+  color: var(--primary);
+  background-color: var(--card);
+}
+
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip,
+.leaflet-container .leaflet-tooltip {
+  color: var(--foreground);
+  background-color: var(--card);
+  box-shadow: var(--glass-shadow);
+}
+.leaflet-container .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-xl);
+}
+.leaflet-container .leaflet-popup-content {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.leaflet-container .leaflet-popup-content a {
+  color: var(--primary);
+  font-weight: 600;
+}
+.leaflet-container .leaflet-tooltip {
+  border-color: var(--glass-edge);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .leaflet-container.leaflet-touch .leaflet-bar {
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    backdrop-filter: blur(10px) saturate(1.3);
+  }
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    background-color: var(--glass-panel);
+  }
+  .leaflet-container .leaflet-popup-content-wrapper,
+  .leaflet-container .leaflet-popup-tip,
+  .leaflet-container .leaflet-tooltip {
+    background-color: var(--glass-panel);
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    backdrop-filter: blur(10px) saturate(1.3);
+  }
+}
+
+/* After the glass rules so hover and disabled states always show. */
+.leaflet-container.leaflet-touch .leaflet-bar a:hover,
+.leaflet-container.leaflet-touch .leaflet-bar a:focus-visible {
+  background-color: var(--accent);
+}
+.leaflet-container.leaflet-touch .leaflet-bar a.leaflet-disabled {
+  color: var(--muted-foreground);
+  background-color: var(--muted);
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .leaflet-container.leaflet-touch .leaflet-bar,
+  .leaflet-container .leaflet-popup-content-wrapper,
+  .leaflet-container .leaflet-popup-tip,
+  .leaflet-container .leaflet-tooltip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .leaflet-container.leaflet-touch .leaflet-bar a,
+  .leaflet-container .leaflet-popup-content-wrapper,
+  .leaflet-container .leaflet-popup-tip,
+  .leaflet-container .leaflet-tooltip {
+    background-color: var(--card);
+  }
 }

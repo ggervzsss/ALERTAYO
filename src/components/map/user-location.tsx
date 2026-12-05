@@ -110,7 +110,7 @@ export function UserLocationLayer({ onStatus }: { onStatus?: (s: Status, message
         type="button"
         onClick={centre}
         disabled={off}
-        className="absolute right-2.5 bottom-6 z-1000 inline-flex size-11 items-center justify-center rounded-lg border-2 border-black/20 bg-white text-blue-700 shadow hover:bg-gray-50 disabled:text-gray-400"
+        className="glass-panel absolute right-2.5 bottom-6 z-1000 inline-flex size-11 items-center justify-center rounded-lg border text-primary hover:bg-accent disabled:text-muted-foreground"
         aria-label={off ? "Your location is not available" : "Centre the map on my location"}
         title={off ? "Your location is not available" : "My location"}
       >

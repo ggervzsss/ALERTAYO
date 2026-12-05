@@ -3,7 +3,7 @@
 import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, Tent, TriangleExclamationPoint } from "lucide-react";
+import { ChevronRight, ChevronUp, Map as MapIcon, Tent, TriangleExclamationPoint } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { ErrorState, LoadingState } from "@/components/common/states";
 import { useApp } from "@/components/providers/app-provider";
@@ -16,8 +16,13 @@ const EC_BADGE = <span className="rounded bg-[#1747c5] px-1 text-[10px] font-bol
 const area = (color: string) => <span className="size-4 rounded-full border" style={{ borderColor: color, backgroundColor: `${color}26` }} />;
 const dot = (color: string) => <span className="size-3.5 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgba(0,0,0,.25)]" style={{ backgroundColor: color }} />;
 
-/** What each map marker means; matches the markers drawn in leaflet-map.tsx. */
+/**
+ * What each map marker means; matches the markers drawn in leaflet-map.tsx.
+ * It floats over the map's lower-left corner on frosted glass. On phones it
+ * starts folded so the map stays clear; one tap opens it.
+ */
 function MapLegend({ ops, showMe }: { ops: boolean; showMe: boolean }) {
+  const [open, setOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches);
   const items: { swatch: React.ReactNode; label: string }[] = [
     { swatch: EC_BADGE, label: "Evacuation center" },
     ...(showMe ? [{ swatch: dot("#2563eb"), label: "You are here (live)" }] : []),
@@ -33,13 +38,19 @@ function MapLegend({ ops, showMe }: { ops: boolean; showMe: boolean }) {
         ]),
   ];
   return (
-    <section aria-labelledby="map-legend" className="rounded-lg border bg-card p-3">
-      <h2 id="map-legend" className="mb-2 text-sm font-semibold">
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className="glass-panel group absolute bottom-3 left-3 z-10 max-w-[min(17rem,calc(100%-5rem))] rounded-xl border text-sm"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 font-semibold [&::-webkit-details-marker]:hidden">
+        <MapIcon className="size-4 text-primary" aria-hidden />
         Legend
-      </h2>
-      <ul className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+        <ChevronUp className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <ul className="space-y-2 px-3 pb-3">
         {items.map((it) => (
-          <li key={it.label} className="flex items-center gap-2">
+          <li key={it.label} className="flex items-center gap-2 leading-snug">
             <span className="flex w-6 shrink-0 justify-center" aria-hidden>
               {it.swatch}
             </span>
@@ -47,7 +58,7 @@ function MapLegend({ ops, showMe }: { ops: boolean; showMe: boolean }) {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }
 
@@ -97,23 +108,25 @@ export function MapScreen() {
               </AlertDescription>
             </Alert>
           ) : null}
-          <AppMap
-            className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border"
-            label="Map of evacuation centers and incidents in San Pedro, Laguna"
-            centers={q.data!.centers}
-            publicIncidents={ops ? [] : q.data!.publicIncidents}
-            staffIncidents={ops ? q.data!.staffIncidents : []}
-            incidentHref={ops ? (i) => (persona.role === "responder" ? `/responder/incidents/${i.id}` : `/admin/incidents/${i.id}`) : undefined}
-            onTilesFailed={() => setTilesFailed(true)}
-            showUserLocation={showMe}
-            onUserLocationStatus={(s, message) => setLocationNote(s === "denied" || s === "unavailable" ? (message ?? null) : null)}
-          />
+          <div className="relative">
+            <AppMap
+              className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border"
+              label="Map of evacuation centers and incidents in San Pedro, Laguna"
+              centers={q.data!.centers}
+              publicIncidents={ops ? [] : q.data!.publicIncidents}
+              staffIncidents={ops ? q.data!.staffIncidents : []}
+              incidentHref={ops ? (i) => (persona.role === "responder" ? `/responder/incidents/${i.id}` : `/admin/incidents/${i.id}`) : undefined}
+              onTilesFailed={() => setTilesFailed(true)}
+              showUserLocation={showMe}
+              onUserLocationStatus={(s, message) => setLocationNote(s === "denied" || s === "unavailable" ? (message ?? null) : null)}
+            />
+            <MapLegend ops={ops} showMe={showMe} />
+          </div>
           {locationNote ? (
             <p role="status" className="text-sm text-muted-foreground">
               {locationNote}
             </p>
           ) : null}
-          <MapLegend ops={ops} showMe={showMe} />
           {persona.role === "resident" ? (
             <Link
               href="/centers"

@@ -17,7 +17,7 @@ function SheetContent({
 }: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "right" | "left" | "bottom" }) {
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-navy/50" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-50 scrim" />
       <SheetPrimitive.Content
         className={cn(
           "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-card p-5 shadow-lg",

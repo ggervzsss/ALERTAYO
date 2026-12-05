@@ -12,12 +12,14 @@ import { barangayName, ROLE_LABELS, TAGLINE } from "@/lib/domain/constants";
 import { cn } from "@/lib/utils";
 import { ConnectionPill, PendingPill } from "./connection-status";
 import { InstallBanner } from "./install-prompt";
+import { Isobars } from "./isobars";
 import { LogoMark, Wordmark } from "./logo";
 import { canOpen, homeForRole, isActive, isPublicPath, isStaffRole, navForRole, redirectFor, type NavItem } from "./nav-config";
 
 export function Splash({ message }: { message?: string }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-primary px-6 text-center text-white">
+    <div className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-4 overflow-hidden bg-primary px-6 text-center text-white">
+      <Isobars className="absolute inset-0 -z-10 size-full" />
       <LogoMark className="size-20 drop-shadow-lg" />
       <div>
         <Wordmark light className="[&>span]:text-3xl" />
@@ -138,7 +140,7 @@ function MobileLayout({ pathname, children }: { pathname: string; children: Reac
   const items = navForRole(persona.role);
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-card/85">
+      <header className="glass-bar sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2 sm:px-6">
           <Link href={homeForRole(persona.role)} className="mr-auto flex items-center gap-2 rounded-md">
             <LogoMark className="size-9" />
@@ -175,7 +177,7 @@ function MobileLayout({ pathname, children }: { pathname: string; children: Reac
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(11,31,58,0.06)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 glass-bar border-t pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(11,31,58,0.06)] md:hidden"
       >
         <ul className="mx-auto flex max-w-lg">
           <NavLinks items={items} pathname={pathname} variant="bottom" />
@@ -227,7 +229,7 @@ function StaffLayout({ pathname, children }: { pathname: string; children: React
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-card/85">
+        <header className="glass-bar sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-2 sm:px-6 lg:px-8">
             <Link href="/admin" className="mr-auto flex items-center gap-2 lg:hidden">
               <LogoMark className="size-9" />
@@ -262,7 +264,7 @@ function StaffLayout({ pathname, children }: { pathname: string; children: React
 
       <nav
         aria-label="Operations"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(11,31,58,0.06)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 glass-bar border-t pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(11,31,58,0.06)] lg:hidden"
       >
         <ul className="mx-auto flex max-w-xl">
           <NavLinks items={items.slice(0, 5)} pathname={pathname} variant="bottom" />
