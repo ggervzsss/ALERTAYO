@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, CircleCheckBig, Info, TriangleExclamationPoint } from "lucide-react";
@@ -28,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const nextGuide = GUIDES[(index + 1) % GUIDES.length];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <PageLayout className="space-y-4">
       <PageHeader title={guide.title} backHref="/" backLabel="Home" />
       <div className="flex items-start gap-3">
         <span className={cn("inline-flex size-12 shrink-0 items-center justify-center rounded-xl", guide.tone)}>
@@ -88,6 +89,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         </span>
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
       </Link>
-    </div>
+    </PageLayout>
   );
 }

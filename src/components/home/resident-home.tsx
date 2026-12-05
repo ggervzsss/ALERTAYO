@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { HardDrive, Send, WifiOff } from "lucide-react";
 import { EmergencyHotlines, GuideGrid } from "@/components/prepare/prepare-ui";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export function ResidentHome() {
   const { persona } = useApp();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <PageLayout className="space-y-6">
       <section aria-labelledby="welcome" className="space-y-3">
         <div>
           <h1 id="welcome" className="text-xl font-bold sm:text-2xl">
@@ -58,6 +59,6 @@ export function ResidentHome() {
         <p className="mb-2 text-sm text-muted-foreground">Tap a guide to see what to do.</p>
         <GuideGrid />
       </section>
-    </div>
+    </PageLayout>
   );
 }

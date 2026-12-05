@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone, UserRoundPen } from "lucide-react";
@@ -190,7 +191,7 @@ export function AccountScreen() {
   const [signingOut, setSigningOut] = useState(false);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <PageLayout className="space-y-6">
       <PageHeader title="My account" />
 
       <Card className="space-y-3 p-4">
@@ -250,28 +251,28 @@ export function AccountScreen() {
       >
         <LogOut aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
       </Button>
-    </div>
+    </PageLayout>
   );
 }
 
 export function EditProfileScreen() {
   return (
-    <div className="mx-auto max-w-2xl">
+    <PageLayout>
       <PageHeader title="Edit profile" description="Responders and operations use these details to reach you." backHref="/account" backLabel="My account" />
       <Card className="p-4">
         <ProfileForm />
       </Card>
-    </div>
+    </PageLayout>
   );
 }
 
 export function SecurityScreen() {
   return (
-    <div className="mx-auto max-w-2xl">
+    <PageLayout>
       <PageHeader title="Password and security" description="Choose a new password for signing in to ALERTAYO." backHref="/account" backLabel="My account" />
       <Card className="p-4">
         <PasswordForm />
       </Card>
-    </div>
+    </PageLayout>
   );
 }

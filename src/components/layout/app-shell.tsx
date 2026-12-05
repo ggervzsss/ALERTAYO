@@ -143,7 +143,7 @@ function MobileLayout({ pathname, children }: { pathname: string; children: Reac
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-card/85">
-        <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2 sm:px-6">
           <Link href={homeForRole(persona.role)} className="mr-auto flex items-center gap-2 rounded-md">
             <LogoMark className="size-9" />
             <span className="leading-tight">
@@ -169,7 +169,7 @@ function MobileLayout({ pathname, children }: { pathname: string; children: Reac
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 outline-none md:pb-10">
+      <main id="main" tabIndex={-1} data-shell="app" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 outline-none sm:px-6 sm:pt-6 md:pb-12">
         {/* Offer the install once, on the home screen, not above every task. */}
         {pathname === homeForRole(persona.role) ? <InstallBanner className="mb-4" /> : null}
         <PendingPill className="mb-3" />
@@ -232,7 +232,7 @@ function StaffLayout({ pathname, children }: { pathname: string; children: React
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-card/85">
-          <div className="flex items-center gap-2 px-4 py-2 lg:px-6">
+          <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-2 sm:px-6 lg:px-8">
             <Link href="/admin" className="mr-auto flex items-center gap-2 lg:hidden">
               <LogoMark className="size-9" />
               <span className="leading-tight">
@@ -253,7 +253,12 @@ function StaffLayout({ pathname, children }: { pathname: string; children: React
             </Button>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="w-full min-w-0 flex-1 px-4 pt-4 pb-28 outline-none lg:px-6 lg:pb-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          data-shell="ops"
+          className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-5 pb-28 outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 lg:pb-12"
+        >
           <ShellError />
           {children}
         </main>

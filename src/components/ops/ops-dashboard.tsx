@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { useMemo, useState } from "react";
 import { ChevronDown, CircleDot, CircleQuestionMark, Inbox, Search, SlidersHorizontal, Siren, X } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
@@ -286,7 +287,7 @@ function FilterSelect({
 export function OpsDashboard() {
   const { persona, hydrated } = useApp();
   return (
-    <div className="mx-auto max-w-4xl">
+    <PageLayout width="wide">
       <PageHeader
         title="Incident dashboard"
         description={hydrated && persona.role === "barangay" ? `Barangay ${barangayName(persona.barangay)}. Updates appear live.` : "All 27 barangays. Updates appear live."}
@@ -294,6 +295,6 @@ export function OpsDashboard() {
       <RoleGate roles={["barangay", "city"]}>
         <Inbox_ />
       </RoleGate>
-    </div>
+    </PageLayout>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleGate } from "@/components/common/role-gate";
@@ -54,7 +55,7 @@ function Assignments() {
 
 export function ResponderScreen() {
   return (
-    <div className="mx-auto max-w-2xl">
+    <PageLayout>
       <PageHeader
         title="My assignments"
         description="Cases assigned to your team. New ones appear here automatically."
@@ -62,6 +63,6 @@ export function ResponderScreen() {
       <RoleGate roles={["responder"]}>
         <Assignments />
       </RoleGate>
-    </div>
+    </PageLayout>
   );
 }

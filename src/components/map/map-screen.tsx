@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Tent, TriangleExclamationPoint } from "lucide-react";
@@ -72,7 +73,7 @@ export function MapScreen() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <PageLayout width="wide">
       <PageHeader
         title="Map"
         description={
@@ -128,6 +129,6 @@ export function MapScreen() {
           ) : null}
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }

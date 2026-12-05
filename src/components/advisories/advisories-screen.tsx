@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { MapPin, Megaphone } from "lucide-react";
 import { PageHeader, SectionTitle } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
@@ -25,7 +26,7 @@ export function AdvisoriesScreen() {
   useMarkAdvisoriesSeen(q.data ? current.map((a) => a.id) : undefined);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageLayout>
       <PageHeader title="Advisories" />
       {q.loading ? (
         <LoadingState label="Loading advisories…" />
@@ -70,6 +71,6 @@ export function AdvisoriesScreen() {
           <p className="text-xs text-muted-foreground">From San Pedro City Operations. For weather bulletins, follow PAGASA.</p>
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }

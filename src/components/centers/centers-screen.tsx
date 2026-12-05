@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { Tent } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
@@ -20,7 +21,7 @@ export function CentersScreen() {
   const { backend } = useApp();
   const q = useLiveQuery(() => backend.listCenters(), [backend], ["centers"]);
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageLayout>
       <PageHeader title="Evacuation centers" backHref="/map" backLabel="Back to map" />
       {q.loading ? (
         <LoadingState label="Loading centers…" />
@@ -40,6 +41,6 @@ export function CentersScreen() {
           <p className="mt-6 text-sm text-muted-foreground">Updated by your barangay and City Operations.</p>
         </>
       )}
-    </div>
+    </PageLayout>
   );
 }

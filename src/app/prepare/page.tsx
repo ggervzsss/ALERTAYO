@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageLayout } from "@/components/layout/page";
 import { PageHeader } from "@/components/common/page-header";
 import { EmergencyHotlines, GuideGrid } from "@/components/prepare/prepare-ui";
 
@@ -6,7 +7,7 @@ export const metadata: Metadata = { title: "Preparedness" };
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <PageLayout className="space-y-6">
       <PageHeader
         title="Preparedness information"
         description="What to do before, during and after a disaster. Always follow instructions from your barangay and the authorities."
@@ -18,6 +19,6 @@ export default function Page() {
         </h2>
         <GuideGrid />
       </section>
-    </div>
+    </PageLayout>
   );
 }

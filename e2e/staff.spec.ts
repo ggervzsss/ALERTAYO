@@ -38,12 +38,33 @@ test.describe("city operations", () => {
   });
 });
 
+test.describe("console layout", () => {
+  signedInAs("city");
+
+  test("every page title starts at the same left edge", async ({ page }) => {
+    const edges = new Set<number>();
+    for (const path of ["/admin", "/admin/desk", "/admin/map", "/admin/advisories", "/admin/centers", "/admin/accounts", "/account"]) {
+      await page.goto(path);
+      const h1 = page.locator("main h1").filter({ visible: true }).first();
+      await expect(h1).toBeVisible();
+      edges.add(Math.round((await h1.boundingBox())!.x));
+    }
+    expect([...edges]).toHaveLength(1);
+  });
+});
+
 test.describe("barangay operations", () => {
   signedInAs("landayan");
 
   test("updates its own evacuation center", async ({ page }) => {
     await page.goto("/admin/centers");
-    const center = page.getByRole("listitem").filter({ hasText: "Landayan Covered Court" });
+    // Its own centers come first with an Update action; other barangays' are for reference only.
+    const own = page.getByRole("region", { name: /^In Landayan/ }).filter({ visible: true });
+    const others = page.getByRole("region", { name: /^Other barangays/ }).filter({ visible: true });
+    await expect(own.getByRole("button", { name: /Update occupancy and supplies/ }).first()).toBeVisible();
+    await expect(others.getByRole("listitem").first()).toBeVisible();
+    await expect(others.getByRole("button", { name: /Update/ })).toHaveCount(0);
+    const center = own.getByRole("listitem").filter({ hasText: "Landayan Covered Court" });
     await center.getByRole("button", { name: /Update occupancy and supplies/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

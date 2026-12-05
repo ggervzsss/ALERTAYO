@@ -313,7 +313,9 @@ function Assessment({ incident }: { incident: Incident }) {
 
   return (
     <Panel title="Assessment">
-      <div className="grid grid-cols-2 gap-3">
+      {/* Side by side when the panel has room (full width on a tablet); stacked in the side column and on phones. */}
+      <div className="@container">
+        <div className="grid gap-3 @sm:grid-cols-2">
         <Field label="Priority">
           {(p) => (
             <NativeSelect {...p} value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
@@ -336,6 +338,7 @@ function Assessment({ incident }: { incident: Incident }) {
             </NativeSelect>
           )}
         </Field>
+        </div>
       </div>
       {changed ? (
         <div className="mt-3 space-y-3">
@@ -552,7 +555,7 @@ function ResponderView({ incident: i, events }: { incident: Incident; events: In
   const started = i.response === "in_progress";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="space-y-4">
       <IncidentHeader incident={i} perspective="responder" />
 
       {assignment?.instructions ? (

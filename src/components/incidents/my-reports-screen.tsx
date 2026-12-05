@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { ChevronRight, ClipboardList, FilePlus2 } from "lucide-react";
 import { CATEGORY_ICONS } from "@/components/common/category-icon";
@@ -87,7 +88,7 @@ function SentReports() {
 
 export function MyReportsScreen() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageLayout>
       <PageHeader title="My reports" />
       <RoleGate roles={["resident"]}>
         <div className="space-y-6">
@@ -98,6 +99,6 @@ export function MyReportsScreen() {
           </section>
         </div>
       </RoleGate>
-    </div>
+    </PageLayout>
   );
 }

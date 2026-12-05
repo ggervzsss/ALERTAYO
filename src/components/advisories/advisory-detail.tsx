@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -59,7 +60,7 @@ export function AdvisoryDetail() {
   }
   const { a, prev, next } = q.data;
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <PageLayout className="space-y-4">
       <PageHeader title="Advisory" backHref={staff ? "/admin/advisories" : "/advisories"} backLabel="Advisories" />
       {next && staff ? (
         <Alert tone="warning">
@@ -115,6 +116,6 @@ export function AdvisoryDetail() {
         </section>
       ) : null}
       <p className="px-1 text-xs text-muted-foreground">For life-threatening emergencies, call 911.</p>
-    </div>
+    </PageLayout>
   );
 }

@@ -55,7 +55,8 @@ npx playwright test e2e/resident.spec.ts --project=mobile --headed   # one file,
   - My account.
   - Blocked from staff pages.
 - `staff.spec.ts`:
-  - City operations: dashboard, staff accounts, centers, navigation placement.
+  - City operations: dashboard, staff accounts, advisories, centers, navigation placement, and every page
+    title starting at the same left edge.
   - A barangay updating its center's occupancy.
   - The response team's assignments.
 - `workflow.spec.ts`:

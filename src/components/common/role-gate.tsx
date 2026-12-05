@@ -27,7 +27,7 @@ export function RoleGate({
   if (!ready) return <LoadingState rows={1} />;
   if (roles.includes(persona.role)) return <>{children}</>;
   return (
-    <div className="mx-auto max-w-lg rounded-xl border bg-card p-5 shadow-sm">
+    <div className="mx-auto max-w-lg rounded-xl border bg-card p-5 shadow-sm in-data-[shell=ops]:mx-0">
       <p className="flex items-center gap-2 text-lg font-semibold">
         <Lock className="size-5 text-muted-foreground" aria-hidden /> {title}
       </p>

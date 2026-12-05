@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { useState } from "react";
 import { Plus, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
@@ -158,8 +159,13 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
 
 function AccountRow({ account: a, self, busy, onToggle }: { account: StaffAccount; self: boolean; busy: boolean; onToggle: () => void }) {
   return (
-    <li className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4", !a.isActive && "bg-muted/40")}>
-      <div className="min-w-0 flex-1">
+    <li
+      className={cn(
+        "grid items-center gap-x-6 gap-y-2 p-4 @xl:grid-cols-[minmax(0,1fr)_auto] @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_8.5rem]",
+        !a.isActive && "bg-muted/40",
+      )}
+    >
+      <div className="min-w-0">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className={cn("font-semibold", !a.isActive && "text-muted-foreground")}>{a.name}</span>
           {!a.isActive ? <span className="text-xs font-semibold text-red-800">Deactivated</span> : null}
@@ -168,16 +174,17 @@ function AccountRow({ account: a, self, busy, onToggle }: { account: StaffAccoun
           {a.title}
           {a.barangay ? `, ${barangayName(a.barangay)}` : ""}
         </p>
-        <p className="text-sm break-all">{a.email}</p>
       </div>
-      <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:justify-end">
+      <p className="min-w-0 text-sm break-all @xl:col-start-1 @xl:row-start-2 @4xl:col-start-2 @4xl:row-start-1">{a.email}</p>
+      {/* Sign-in and the action: one line under the details on a phone, a column on the right when wider, two columns on a large screen. */}
+      <div className="mt-1 flex items-center justify-between gap-3 @xl:col-start-2 @xl:row-span-2 @xl:row-start-1 @xl:mt-0 @4xl:contents">
         <p className="text-xs text-muted-foreground">
           {a.lastSignInAt ? <RelativeTime iso={a.lastSignInAt} prefix="Signed in" /> : "Never signed in"}
         </p>
         {self ? (
-          <span className="px-3 text-sm text-muted-foreground">You</span>
+          <span className="px-3 text-sm text-muted-foreground @4xl:justify-self-end">You</span>
         ) : (
-          <Button size="sm" variant="outline" className="min-h-10" disabled={busy} onClick={onToggle}>
+          <Button size="sm" variant="outline" className="min-h-10 @4xl:justify-self-end" disabled={busy} onClick={onToggle}>
             {a.isActive ? <UserX aria-hidden /> : <UserCheck aria-hidden />}
             {a.isActive ? "Deactivate" : "Reactivate"}
             <span className="sr-only"> {a.name}</span>
@@ -227,7 +234,7 @@ function Accounts() {
                   {group.value === "responder" ? "Response teams" : group.label}
                   <span className="text-sm font-semibold text-muted-foreground tabular-nums">{people.length}</span>
                 </h2>
-                <Card className="p-0">
+                <Card className="@container p-0">
                   <ul className="divide-y">
                     {people.map((a) => (
                       <AccountRow key={a.id} account={a} self={a.id === persona.id} busy={busyId === a.id} onToggle={() => void toggle(a)} />
@@ -246,7 +253,7 @@ function Accounts() {
 
 export function AccountsScreen() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageLayout width="wide">
       <PageHeader
         title="Staff accounts"
         description="Barangay operations, city operations and response-team accounts. Residents create their own accounts."
@@ -254,6 +261,6 @@ export function AccountsScreen() {
       <RoleGate roles={["city"]}>
         <Accounts />
       </RoleGate>
-    </div>
+    </PageLayout>
   );
 }

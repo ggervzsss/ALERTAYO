@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
@@ -138,11 +139,11 @@ function YourReport({ children }: { children: React.ReactNode }) {
 
 export function ReportDetailScreen() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageLayout>
       <PageHeader title="Report" backHref="/my-reports" backLabel="My reports" />
       <RoleGate roles={["resident"]}>
         <Detail />
       </RoleGate>
-    </div>
+    </PageLayout>
   );
 }

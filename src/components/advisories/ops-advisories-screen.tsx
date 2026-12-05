@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/components/layout/page";
 import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
@@ -23,7 +24,7 @@ function AdvisoryLists({ advisories }: { advisories: Advisory[] }) {
           Current <span className="text-sm font-semibold text-muted-foreground tabular-nums">{current.length}</span>
         </h2>
         {current.length ? (
-          <ul className="space-y-3">
+          <ul className="grid items-start gap-4 @3xl:grid-cols-2">
             {current.map((a) => (
               <li key={a.id}>
                 <AdvisoryCard advisory={a} href={`/advisories/${a.id}`} />
@@ -41,7 +42,7 @@ function AdvisoryLists({ advisories }: { advisories: Advisory[] }) {
             <ChevronDown className="size-5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
           </summary>
           <p className="mb-2 text-sm text-muted-foreground">Replaced by an update. Kept for the record; residents don’t see them.</p>
-          <ul className="space-y-3">
+          <ul className="grid items-start gap-4 @3xl:grid-cols-2">
             {earlier.map((a) => (
               <li key={a.id}>
                 <AdvisoryCard advisory={a} href={`/advisories/${a.id}`} compact />
@@ -61,7 +62,7 @@ function Manage() {
   const canManage = canManageAdvisories(persona);
 
   return (
-    <div className="space-y-5">
+    <div className="@container space-y-5">
       {canManage ? (
         <Button onClick={() => setDialog(Date.now())}>
           <Plus aria-hidden /> New advisory
@@ -87,7 +88,7 @@ function Manage() {
 
 export function OpsAdvisoriesScreen() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageLayout width="wide">
       <PageHeader
         title="Manage advisories"
         description="Publish advisories to residents. To correct one, open it and issue an update; the original wording is kept."
@@ -95,6 +96,6 @@ export function OpsAdvisoriesScreen() {
       <RoleGate roles={["barangay", "city"]}>
         <Manage />
       </RoleGate>
-    </div>
+    </PageLayout>
   );
 }

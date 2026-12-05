@@ -51,15 +51,23 @@ function Updated({ iso }: { iso: string }) {
  * An evacuation center: where it is, whether it is open and how much room is
  * left. Supplies, needs and notes are folded away until asked for.
  */
-export function CenterCard({ center }: { center: EvacuationCenter }) {
+export function CenterCard({
+  center,
+  action,
+}: {
+  center: EvacuationCenter;
+  /** An action on this center (staff: update it), placed in the card's top corner. */
+  action?: React.ReactNode;
+}) {
   const summary = centerSummary(center);
   const tone = STATE[summary.state];
   const showCounts = summary.state === "available" || summary.state === "nearly_full" || summary.state === "full";
   const hasMore = center.resources.length > 0 || center.needs.length > 0 || !!center.notes;
 
   return (
-    <Card className={cn("p-4", summary.state === "closed" && "bg-muted/60")}>
-      <div className="flex items-start gap-3">
+    <Card className={cn("@container p-4", summary.state === "closed" && "bg-muted/60")}>
+      {/* The action sits in the top corner when the card has room, and under the details when it doesn't. */}
+      <div className={cn("grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3", action && "@md:grid-cols-[auto_minmax(0,1fr)_auto]")}>
         <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-lg", tone.tile)}>
           <Tent className="size-5" aria-hidden />
         </span>
@@ -90,6 +98,7 @@ export function CenterCard({ center }: { center: EvacuationCenter }) {
           ) : null}
           <Updated iso={center.updatedAt} />
         </div>
+        {action ? <div className="col-start-2 mt-3 @md:col-start-3 @md:row-start-1 @md:mt-0">{action}</div> : null}
       </div>
 
       {hasMore ? (
