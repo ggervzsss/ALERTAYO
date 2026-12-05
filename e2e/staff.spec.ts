@@ -51,6 +51,17 @@ test.describe("console layout", () => {
     }
     expect([...edges]).toHaveLength(1);
   });
+
+  test("my account: details, profile and password on one page", async ({ page, isPhone }) => {
+    await page.goto("/account");
+    await expect(page.getByRole("heading", { name: "My account", level: 1 })).toBeVisible();
+    await expect(page.getByLabel("Full name")).toHaveValue("City Operations Desk");
+    await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Change password" })).toBeVisible();
+    // On a large screen Sign out lives in the sidebar only.
+    await expect(page.locator("main").getByRole("button", { name: "Sign out" })).toBeVisible({ visible: isPhone });
+    await expectNoSideways(page);
+  });
 });
 
 test.describe("barangay operations", () => {

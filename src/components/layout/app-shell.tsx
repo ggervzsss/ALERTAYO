@@ -1,5 +1,6 @@
 "use client";
 
+import { initials } from "@/lib/initials";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -13,11 +14,6 @@ import { ConnectionPill, PendingPill } from "./connection-status";
 import { InstallBanner } from "./install-prompt";
 import { LogoMark, Wordmark } from "./logo";
 import { canOpen, homeForRole, isActive, isPublicPath, isStaffRole, navForRole, redirectFor, type NavItem } from "./nav-config";
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
-}
 
 export function Splash({ message }: { message?: string }) {
   return (

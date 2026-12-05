@@ -3,7 +3,7 @@
 import { PageLayout } from "@/components/layout/page";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, KeyRound, LogOut, Phone, Save, ShieldCheck, Smartphone, UserRoundPen } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Mail, Phone, Save, ShieldCheck, Smartphone, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/common/field";
@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { barangayName, BARANGAYS, ROLE_LABELS } from "@/lib/domain/constants";
 import { errorMessage, ValidationError } from "@/lib/domain/errors";
+import { cn } from "@/lib/utils";
+import { initials } from "@/lib/initials";
 import { PasswordInput } from "./password-input";
 
 function ProfileForm() {
@@ -58,25 +60,27 @@ function ProfileForm() {
 
   return (
     <form onSubmit={save} className="space-y-4" noValidate>
-      <Field label="Full name" error={errors.name}>
-        {(p) => <Input {...p} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
-      </Field>
-      <Field label="Mobile number" optional={phoneOptional} error={errors.phone} hint={phoneOptional ? undefined : "So responders and operations can call you back."}>
-        {(p) => <Input {...p} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />}
-      </Field>
-      {isResident ? (
-        <Field label="Barangay" error={errors.barangay}>
-          {(p) => (
-            <NativeSelect {...p} value={barangay} onChange={(e) => setBarangay(e.target.value)}>
-              {BARANGAYS.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
+      <div className="grid gap-4 @xl:grid-cols-2">
+        <Field label="Full name" error={errors.name}>
+          {(p) => <Input {...p} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-      ) : null}
+        <Field label="Mobile number" optional={phoneOptional} error={errors.phone}>
+          {(p) => <Input {...p} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />}
+        </Field>
+        {isResident ? (
+          <Field label="Barangay" error={errors.barangay}>
+            {(p) => (
+              <NativeSelect {...p} value={barangay} onChange={(e) => setBarangay(e.target.value)}>
+                {BARANGAYS.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+        ) : null}
+      </div>
       <Button type="submit" disabled={busy || !online}>
         <Save aria-hidden /> {busy ? "Saving…" : "Save changes"}
       </Button>
@@ -114,12 +118,14 @@ function PasswordForm() {
 
   return (
     <form onSubmit={save} className="space-y-4" noValidate>
-      <Field label="New password" hint="At least 8 characters." error={error ?? undefined}>
-        {(p) => <PasswordInput {...p} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
-      </Field>
-      <Field label="Confirm new password">
-        {(p) => <PasswordInput {...p} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
-      </Field>
+      <div className="grid gap-4 @xl:grid-cols-2">
+        <Field label="New password" error={error ?? undefined}>
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
+        <Field label="Confirm new password">
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+        </Field>
+      </div>
       <Button type="submit" disabled={busy || !online}>
         <KeyRound aria-hidden /> {busy ? "Changing…" : "Change password"}
       </Button>
@@ -157,13 +163,7 @@ function InstallCard() {
 function Initials({ name }: { name: string }) {
   return (
     <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
-      {name
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((w) => w[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()}
+      {initials(name)}
     </span>
   );
 }
@@ -185,10 +185,86 @@ function LinkList({ items }: { items: { href: string; label: string; hint?: stri
   );
 }
 
-export function AccountScreen() {
-  const { persona, signOut } = useApp();
-  const staff = persona.role === "barangay" || persona.role === "city";
+function SignOutButton({ className }: { className?: string }) {
+  const { signOut } = useApp();
   const [signingOut, setSigningOut] = useState(false);
+  return (
+    <Button
+      variant="outline"
+      className={cn("w-full border-red-300 text-red-800 hover:bg-red-50", className)}
+      disabled={signingOut}
+      onClick={async () => {
+        setSigningOut(true);
+        await signOut();
+      }}
+    >
+      <LogOut aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
+    </Button>
+  );
+}
+
+/**
+ * Operations console: one settings page. Who you are on the left; your profile
+ * and password are edited right here, beside it on a large screen.
+ */
+function StaffAccount() {
+  const { persona } = useApp();
+  const role = [ROLE_LABELS[persona.role], persona.title !== ROLE_LABELS[persona.role] ? persona.title : null, persona.barangay ? barangayName(persona.barangay) : null]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <PageLayout width="wide">
+      <PageHeader title="My account" description="Your details and sign-in for the operations console." />
+      <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
+        <Card className="p-5 lg:sticky lg:top-20">
+          <Initials name={persona.name} />
+          <p className="mt-3 text-lg leading-snug font-bold">{persona.name}</p>
+          <p className="text-sm text-muted-foreground">{role}</p>
+          <dl className="mt-4 space-y-2 border-t pt-4 text-sm">
+            <div className="flex items-start gap-2">
+              <dt className="sr-only">Email</dt>
+              <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <dd className="min-w-0 break-all">{persona.email}</dd>
+            </div>
+            <div className="flex items-start gap-2">
+              <dt className="sr-only">Mobile number</dt>
+              <Phone className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <dd>{persona.phone ? persona.phone : <span className="text-muted-foreground">No mobile number yet</span>}</dd>
+            </div>
+          </dl>
+        </Card>
+
+        <div className="min-w-0 space-y-6">
+          <section aria-labelledby="acc-profile">
+            <Card className="@container p-5">
+              <h2 id="acc-profile" className="text-base font-bold">
+                Profile
+              </h2>
+              <p className="mb-4 text-sm text-muted-foreground">Operations and response teams use these to reach you.</p>
+              <ProfileForm />
+            </Card>
+          </section>
+          <section aria-labelledby="acc-password">
+            <Card className="@container p-5">
+              <h2 id="acc-password" className="text-base font-bold">
+                Password
+              </h2>
+              <p className="mb-4 text-sm text-muted-foreground">Choose a new password for signing in, at least 8 characters.</p>
+              <PasswordForm />
+            </Card>
+          </section>
+          {/* On a large screen, Sign out is in the sidebar. */}
+          <SignOutButton className="lg:hidden" />
+        </div>
+      </div>
+    </PageLayout>
+  );
+}
+
+export function AccountScreen() {
+  const { persona } = useApp();
+  const staff = persona.role === "barangay" || persona.role === "city";
+  if (staff) return <StaffAccount />;
 
   return (
     <PageLayout className="space-y-6">
@@ -221,13 +297,18 @@ export function AccountScreen() {
         <SectionTitle>Settings</SectionTitle>
         <LinkList
           items={[
-            { href: "/account/profile", label: "Edit profile", hint: "Name, mobile number and barangay", icon: UserRoundPen },
+            {
+              href: "/account/profile",
+              label: "Edit profile",
+              hint: persona.role === "resident" ? "Name, mobile number and barangay" : "Name and mobile number",
+              icon: UserRoundPen,
+            },
             { href: "/account/security", label: "Password and security", hint: "Change your password", icon: KeyRound },
           ]}
         />
       </section>
 
-      {!staff ? <InstallCard /> : null}
+      <InstallCard />
 
       {persona.role === "resident" ? (
         <section>
@@ -240,17 +321,7 @@ export function AccountScreen() {
         </section>
       ) : null}
 
-      <Button
-        variant="outline"
-        className="w-full border-red-300 text-red-800 hover:bg-red-50"
-        disabled={signingOut}
-        onClick={async () => {
-          setSigningOut(true);
-          await signOut();
-        }}
-      >
-        <LogOut aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
-      </Button>
+      <SignOutButton />
     </PageLayout>
   );
 }
@@ -259,7 +330,7 @@ export function EditProfileScreen() {
   return (
     <PageLayout>
       <PageHeader title="Edit profile" description="Responders and operations use these details to reach you." backHref="/account" backLabel="My account" />
-      <Card className="p-4">
+      <Card className="@container p-4">
         <ProfileForm />
       </Card>
     </PageLayout>
@@ -269,8 +340,8 @@ export function EditProfileScreen() {
 export function SecurityScreen() {
   return (
     <PageLayout>
-      <PageHeader title="Password and security" description="Choose a new password for signing in to ALERTAYO." backHref="/account" backLabel="My account" />
-      <Card className="p-4">
+      <PageHeader title="Password and security" description="Choose a new password for signing in to ALERTAYO, at least 8 characters." backHref="/account" backLabel="My account" />
+      <Card className="@container p-4">
         <PasswordForm />
       </Card>
     </PageLayout>
